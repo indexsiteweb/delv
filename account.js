@@ -200,11 +200,13 @@ async function drawProviderActiveRoute(order){
  let nav=$("#provider-google-navigation");
  if(!nav&&host){nav=document.createElement("a");nav.id="provider-google-navigation";nav.className="btn secondary";nav.target="_blank";nav.rel="noopener noreferrer";nav.textContent="Naviguer avec Google Maps";host.append(nav);}
  if(nav)nav.href=mapsUrl;
+ const geometryKey=order.id+":"+order.status+":"+coords;
+ if(providerRouteLine&&providerRouteLine._geometryKey===geometryKey){if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" affiché sur la carte.";return;}
  try{
   const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");
   if(!r.ok)throw new Error("routing unavailable");const d=await r.json();if(!d.routes?.[0])throw new Error("no route");
   if(providerRouteLine)providerRouteLine.remove();
-  providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:.95}}).addTo(providerMap);
+  providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:.95}}).addTo(providerMap);providerRouteLine._geometryKey=geometryKey;
   providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[30,30]});setTimeout(()=>providerMap.invalidateSize(),150);
   const km=(d.routes[0].distance/1000).toFixed(1).replace(".",",");
   if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" · "+km+" km par la route"+(accuracy?" · GPS ±"+Math.round(accuracy)+" m":"")+".";
@@ -223,7 +225,7 @@ async function loadProviderActiveOrder(){
  const pickedAction=order.service_type==="passenger_transport"?"Le passager est à bord":order.service_type==="goods_transport"?"Marchandise chargée":order.delivery_kind==="food"?"Repas récupéré":order.delivery_kind==="shopping"?"Achats récupérés":"Colis récupéré";
  const next={confirmed:["heading_to_pickup",pickupAction],heading_to_pickup:["picked_up",pickedAction],picked_up:["in_delivery",order.service_type==="passenger_transport"?"Démarrer le trajet":order.service_type==="goods_transport"?"Démarrer le transport":"Démarrer la livraison"],in_delivery:["delivered","Terminer la mission"]}[order.status];
  if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0],order));await loadProviderActiveOrder();});host.append(btn);}
- initProviderMap();const providerPos=providerMarker?providerMarker.getLatLng():null;const routeKey=order.id+":"+order.status+":"+(providerPos?providerPos.lat.toFixed(4)+","+providerPos.lng.toFixed(4):"no-gps");if(routeKey!==lastProviderRouteKey){lastProviderRouteKey=routeKey;await drawProviderActiveRoute(order);}lastProviderActiveId=order.id;
+ initProviderMap();const providerPos=providerMarker?providerMarker.getLatLng():null;const routeKey=order.id+":"+order.status+":"+(providerPos?providerPos.lat.toFixed(4)+","+providerPos.lng.toFixed(4):"no-gps");lastProviderRouteKey=routeKey;await drawProviderActiveRoute(order);lastProviderActiveId=order.id;
 }
 async function startRealtime(){
  const {data:{user}}=await db.auth.getUser();if(!user)return;
