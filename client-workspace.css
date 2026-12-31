@@ -119,3 +119,14 @@ body.account-page.app-client footer{display:none!important}
 /* Booking validation and customer confirmation */
 body.account-page.app-client .ml-booking-step-message{margin:9px 0 0;color:#b4232d;font-size:12px;font-weight:750;line-height:1.5}
 body.account-page.app-client .customer-confirm-order{width:100%;margin-top:14px;background:#d71920!important;color:#fff!important;border-radius:12px!important}
+
+
+/* Accessible interaction states for touch and keyboard users. */
+body.account-page.app-client :is(button,a,input,select,textarea):focus-visible{outline:3px solid #d7192055!important;outline-offset:3px!important}
+body.account-page.app-client button:disabled,
+body.account-page.app-client .btn:disabled{opacity:.52!important;cursor:not-allowed!important;filter:saturate(.55)!important}
+body.account-page.app-client .service-choice:active,
+body.account-page.app-client .ml-client-tab:active{transform:scale(.99)}
+body.account-page.app-client .customer-gps-button{min-height:46px!important}
+body.account-page.app-client .ml-client-tab{cursor:pointer!important}
+@media(prefers-reduced-motion:reduce){body.account-page.app-client *,body.account-page.app-client *::before,body.account-page.app-client *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
