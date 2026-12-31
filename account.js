@@ -8,7 +8,7 @@ const MAP_CENTER=[36.57,4.31];
 let startBookingFlow=null,selectedPublicService=null,selectedPublicKind=null,customerGpsPosition=null,activeProfile=null,providerMap=null,providerMarker=null,providerAccuracyCircle=null,watchId=null,lastPositionWrite=0,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastProviderActiveId=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
-function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",delivered:type==="passenger_transport"?"Passager arrivé":type==="goods_transport"?"Marchandise déchargée":kind==="food"?"Repas livré":kind==="parcel"?"Colis livré":"Livraison terminée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
+function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",awaiting_customer_confirmation:"En attente de confirmation du client",delivered:type==="passenger_transport"?"Réception confirmée":type==="goods_transport"?"Réception confirmée":kind==="food"?"Repas reçu":kind==="parcel"?"Colis reçu":"Livraison confirmée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
 function orderTypeLabel(o){return serviceLabel(o.service_type,o.delivery_kind);}
 function makeCard(title,details,status,order){const card=document.createElement("article");card.className="account-card";card.style.cssText="padding:16px;margin:12px 0;border:1px solid #e7e7e7;border-radius:14px;background:#fff";const h=document.createElement("strong");h.textContent=title;card.append(h);const p=document.createElement("p");p.className="muted-copy";p.textContent=details;card.append(p);if(status){const s=document.createElement("span");s.className="eyebrow";s.textContent=statusLabel(status,order);card.append(s);}return card;}
 function customerGpsTarget(){
@@ -83,6 +83,19 @@ async function geocodeOrderAddress(which){
  }finally{clearTimeout(timeout);}
 }
 
+async function geocodeProviderPickupAddress(query){
+ const params=new URLSearchParams({format:"jsonv2",q:query+", Aïn El Hammam, Tizi Ouzou, Algérie",limit:"1",countrycodes:"dz",addressdetails:"1"});
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
+ try{
+  const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{signal:controller.signal,headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("geocoding unavailable");
+  const results=await response.json();if(!results?.length)throw new Error("address not found");
+  const latitude=Number(results[0].lat),longitude=Number(results[0].lon);
+  if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180)throw new Error("invalid coordinates");
+  return {address:results[0].display_name||query,latitude,longitude};
+ }catch(error){return null;}finally{clearTimeout(timeout);}
+}
+
 function initProviderMap(){
  if(providerMap||!window.L||!$("#provider-map"))return;
  providerMap=L.map("provider-map").setView(MAP_CENTER,13);
@@ -120,7 +133,8 @@ function renderOrderTimeline(status,serviceType,deliveryKind){
   {key:"heading_to_pickup",title:serviceType==="passenger_transport"?"En route vers vous":"En route vers le retrait",note:"Le prestataire rejoint le point de départ."},
   {key:"picked_up",title:serviceType==="passenger_transport"?"Passager à bord":serviceType==="goods_transport"?"Chargement effectué":deliveryKind==="food"?"Commande récupérée":"Colis / achats récupérés",note:"La prise en charge est terminée."},
   {key:"in_delivery",title:serviceType==="passenger_transport"?"Trajet en cours":serviceType==="goods_transport"?"Transport en cours":"En route vers vous",note:"Le service est en cours."},
-  {key:"delivered",title:"Mission terminée",note:"La destination est atteinte."}
+  {key:"awaiting_customer_confirmation",title:"À confirmer",note:"Le prestataire a terminé. Confirmez la réception du service."},
+  {key:"delivered",title:"Réception confirmée",note:"La mission est terminée."}
  ];
  const current=status==="cancelled"?-1:Math.max(0,steps.findIndex(s=>s.key===status));
  const wrap=document.createElement("div");wrap.className="ml-order-timeline";
@@ -289,13 +303,19 @@ async function loadCustomerTracking(){
  host.append(renderOrderTimeline(order.status,order.service_type,order.delivery_kind));
  const provider=document.createElement("p");provider.className="tracking-provider";provider.textContent="Votre prestataire : "+(order.provider_name||"Partenaire MICHLET");host.append(provider);
  if(order.provider_phone){const phone=document.createElement("a");phone.href="tel:"+order.provider_phone.replace(/[^+0-9]/g,"");phone.className="tracking-call";phone.textContent="Appeler le prestataire";host.append(phone);}
- const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
+ const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.status==="awaiting_customer_confirmation"?"Le prestataire a signalé la fin de la mission.":order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
+ if(order.status==="awaiting_customer_confirmation"){
+  const confirm=document.createElement("button");confirm.type="button";confirm.className="btn customer-confirm-order";confirm.textContent="Confirmer la réception";
+  confirm.addEventListener("click",async()=>{confirm.disabled=true;confirm.textContent="Confirmation…";const {error:confirmError}=await db.rpc("customer_confirm_order",{p_order_id:order.id});if(confirmError){confirm.disabled=false;confirm.textContent="Confirmer la réception";msg("order-message","Impossible de confirmer pour le moment. Réessayez.");return;}msg("order-message","Réception confirmée. Merci d’avoir utilisé MICHLET LOGISTIC.");await loadCustomerTracking();await loadCustomerOrders();});
+  host.append(confirm);
+ }
 }
 async function drawProviderActiveRoute(order){
  if(!providerMap||!order)return;
  const host=$("#provider-active-order");
  let statusNode=host?.querySelector(".provider-route-status");
  if(!statusNode&&host){statusNode=document.createElement("p");statusNode.className="muted-copy provider-route-status";host.append(statusNode);}
+ if(order.status==="awaiting_customer_confirmation"){if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}if(statusNode)statusNode.textContent="Mission terminée. En attente de la confirmation du client.";return;}
  if(statusNode)statusNode.textContent="Récupération de votre position GPS…";
  const coord=v=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)&&n>=-90&&n<=90?n:null;};
  let current=providerMarker?.getLatLng()||null,accuracy=null,locationUpdatedAt=null;
@@ -374,21 +394,56 @@ async function drawProviderActiveRoute(order){
  }
 }
 async function loadProviderActiveOrder(){
- const host=$("#provider-active-order");if(!host)return;const {data,error}=await db.rpc("provider_active_order");
- if(error){host.textContent="Impossible de charger la mission en cours.";return;}const order=data?.[0];
- if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;lastProviderRouteKey=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}if(providerDeliveryMarker){providerDeliveryMarker.remove();providerDeliveryMarker=null;}return;}
- host.replaceChildren();const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(title);
+ const host=$("#provider-active-order");if(!host)return;
+ const {data,error}=await db.rpc("provider_active_order");
+ if(error){host.textContent="Impossible de charger la mission en cours.";return;}
+ const order=data?.[0];
+ if(!order){
+  host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;lastProviderRouteKey=null;
+  if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}
+  if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}
+  if(providerDeliveryMarker){providerDeliveryMarker.remove();providerDeliveryMarker=null;}
+  return;
+ }
+ host.replaceChildren();
+ const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(title);
  const details=document.createElement("p");details.className="muted-copy";details.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(details);
  host.append(renderOrderTimeline(order.status,order.service_type,order.delivery_kind));
  if(order.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+order.restaurant_name;host.append(rest);}
  const contact=document.createElement("p");contact.className="muted-copy";contact.textContent="Client : "+order.customer_name+" · "+order.customer_phone;host.append(contact);
- const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point GPS")+" → Destination : "+order.delivery_address;host.append(route);
+ const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point de retrait à définir")+" → Destination : "+order.delivery_address;host.append(route);
+ const hasPickup=order.pickup_latitude!==null&&order.pickup_latitude!==undefined&&order.pickup_longitude!==null&&order.pickup_longitude!==undefined&&Number.isFinite(Number(order.pickup_latitude))&&Number.isFinite(Number(order.pickup_longitude));
+ if(order.service_type!=="passenger_transport"&&!hasPickup&&["confirmed","heading_to_pickup"].includes(order.status)){
+  const editor=document.createElement("div");editor.className="provider-pickup-editor";
+  const label=document.createElement("strong");label.textContent="Définir le point de retrait";
+  const hint=document.createElement("small");hint.textContent="Saisissez l’adresse du restaurant, du magasin ou du lieu de chargement convenu avec le client.";
+  const input=document.createElement("input");input.type="text";input.value=order.pickup_address||"";input.placeholder="Adresse du point de retrait";input.autocomplete="street-address";
+  const save=document.createElement("button");save.type="button";save.className="btn secondary";save.textContent="Enregistrer le point de retrait";
+  save.addEventListener("click",async()=>{
+   const address=input.value.trim();if(address.length<3){msg("online-message","Saisissez une adresse de retrait valide.");input.focus();return;}
+   save.disabled=true;save.textContent="Recherche de l’adresse…";
+   const point=await geocodeProviderPickupAddress(address);
+   if(!point){save.disabled=false;save.textContent="Enregistrer le point de retrait";msg("online-message","Adresse introuvable. Précisez le lieu dans Aïn El Hammam puis réessayez.");return;}
+   const {error:pickupError}=await db.rpc("provider_set_pickup_location",{p_order_id:order.id,p_pickup_address:point.address,p_pickup_latitude:point.latitude,p_pickup_longitude:point.longitude});
+   if(pickupError){save.disabled=false;save.textContent="Enregistrer le point de retrait";msg("online-message","Impossible d’enregistrer le point de retrait. Réessayez.");return;}
+   msg("online-message","Point de retrait enregistré. L’itinéraire est actualisé.");
+   await loadProviderActiveOrder();
+  });
+  editor.append(label,hint,input,save);host.append(editor);
+ }
  const pickupAction=order.service_type==="passenger_transport"?"Je pars vers le passager":order.service_type==="goods_transport"?"Je pars vers le chargement":order.delivery_kind==="food"?"Je pars au restaurant":order.delivery_kind==="shopping"?"Je pars au magasin":"Je pars récupérer le colis";
  const pickedAction=order.service_type==="passenger_transport"?"Le passager est à bord":order.service_type==="goods_transport"?"Marchandise chargée":order.delivery_kind==="food"?"Repas récupéré":order.delivery_kind==="shopping"?"Achats récupérés":"Colis récupéré";
- const next={confirmed:["heading_to_pickup",pickupAction],heading_to_pickup:["picked_up",pickedAction],picked_up:["in_delivery",order.service_type==="passenger_transport"?"Démarrer le trajet":order.service_type==="goods_transport"?"Démarrer le transport":"Démarrer la livraison"],in_delivery:["delivered","Terminer la mission"]}[order.status];
- if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0],order));await loadProviderActiveOrder();});host.append(btn);}
+ const next={confirmed:["heading_to_pickup",pickupAction],heading_to_pickup:["picked_up",pickedAction],picked_up:["in_delivery",order.service_type==="passenger_transport"?"Démarrer le trajet":order.service_type==="goods_transport"?"Démarrer le transport":"Démarrer la livraison"],in_delivery:["awaiting_customer_confirmation","J’ai terminé la mission"]}[order.status];
+ if(next&&!(order.status==="confirmed"&&order.service_type!=="passenger_transport"&&!hasPickup)){
+  const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];
+  btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0],order));await loadProviderActiveOrder();});
+  host.append(btn);
+ }else if(order.status==="awaiting_customer_confirmation"){
+  const note=document.createElement("p");note.className="muted-copy";note.textContent="La mission est terminée. Elle sera clôturée lorsque le client confirmera la réception.";host.append(note);
+ }
  initProviderMap();const providerPos=providerMarker?providerMarker.getLatLng():null;const routeKey=order.id+":"+order.status+":"+(providerPos?providerPos.lat.toFixed(4)+","+providerPos.lng.toFixed(4):"no-gps");lastProviderRouteKey=routeKey;await drawProviderActiveRoute(order);lastProviderActiveId=order.id;
 }
+
 async function startRealtime(){
  const {data:{user}}=await db.auth.getUser();if(!user)return;
  if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null;}
