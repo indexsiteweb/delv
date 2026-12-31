@@ -327,3 +327,54 @@ body:not(.home-page) footer .brand{color:#fff}
  .home-page .reference-booking-button,.home-page .reference-partner-strip>a{padding:8px 10px;font-size:8px}
  .home-page .reference-service-card{box-shadow:none}
 }
+
+/* Client account premium visual refresh */
+.account-page{--client-navy:#201b68;--client-deep:#171541;--client-gold:#f4c957;background:#f5f6fa!important;color:#202039;padding:0!important;min-height:100vh}
+.account-page .app-header{height:66px;padding:0 max(calc((100vw - 1160px)/2),24px);background:#fff;border-bottom:1px solid #e9eaf1;box-shadow:none}
+.account-page .brand{color:var(--client-deep);font-size:13px;font-weight:800;letter-spacing:.03em}.account-page .brand-mark{width:35px;height:35px;border-radius:9px;background:var(--client-navy);color:var(--client-gold);font-size:18px}
+.account-page .back-link{color:var(--client-navy);font-size:12px;font-weight:700}
+.account-page .page-main{max-width:1160px;padding:28px 24px 54px}
+.account-page .page-intro{position:relative;overflow:hidden;background:linear-gradient(115deg,#201b68,#292477);border-radius:17px;padding:32px 36px;margin:0 0 22px;color:#fff}
+.account-page .page-intro .eyebrow{color:#d5ccff;font-size:9px;font-weight:800;letter-spacing:.15em}
+.account-page .page-intro h1{font-size:clamp(26px,4vw,36px);line-height:1.18;color:#fff;margin:10px 0 8px;letter-spacing:-.03em}
+.account-page .page-intro>p:last-child{font-size:12px;color:#e0def6;margin:0;max-width:500px}
+.account-page .page-intro:after{content:"↗";position:absolute;right:8%;top:50%;transform:translateY(-50%);width:86px;height:86px;border-radius:24px;background:#f4c957;color:#171541;display:grid;place-items:center;font-size:48px;font-weight:800;box-shadow:0 0 0 15px #ffffff0d,0 0 0 30px #ffffff08}
+.account-page .account-card{background:#fff;border:1px solid #e8e9f0;border-radius:14px;padding:24px;box-shadow:0 8px 25px #17154108}
+.account-page #auth-card{max-width:680px;margin:0 auto}
+.account-page #auth-card>h2{font-size:20px;color:#171541;margin:0 0 16px}
+.account-page .account-form{display:grid;gap:12px}
+.account-page .account-form label{font-size:11px;font-weight:700;color:#41445b;gap:6px}
+.account-page .account-form input,.account-page .account-form select,.account-page .account-form textarea{width:100%;min-width:0;min-height:44px;border:1px solid #e2e4ed;border-radius:8px;padding:10px 11px;background:#fff;color:#27283c;font-size:14px;outline:none;box-shadow:none}
+.account-page .account-form textarea{min-height:82px}
+.account-page .account-form input:focus,.account-page .account-form select:focus,.account-page .account-form textarea:focus{border-color:#8b83c9;box-shadow:0 0 0 3px #201b6810}
+.account-page .account-form input::placeholder,.account-page .account-form textarea::placeholder{color:#a4a6b1;font-size:11px}
+.account-page .btn{min-height:45px;border:0;border-radius:8px;background:#201b68;color:#fff;padding:0 16px;font-size:12px;font-weight:750;box-shadow:none}
+.account-page .btn:hover{background:#302987}
+.account-page .btn.secondary{background:#f7f6fc;color:#201b68;border:1px solid #e6e3f3}
+.account-page .account-divider{margin:20px 0 16px;color:#8b8d9a;font-size:10px;font-weight:800;letter-spacing:.08em;text-align:center}
+.account-page .message{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.account-page .workspace-card{margin-top:20px}
+.account-page .dash-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.account-page .dash-head h2{font-size:23px;color:#171541;margin:0}
+.account-page .workspace-card h3{font-size:17px;color:#171541}
+.account-page .map-picker{background:#fafafe;border:1px solid #e6e7ef;border-radius:10px;padding:12px}
+.account-page .map-picker-head strong{font-size:12px;color:#171541}
+.account-page .map-picker-actions{display:flex;flex-wrap:wrap;gap:7px;margin:11px 0}
+.account-page .map-picker-actions .btn{min-height:34px;padding:0 10px;font-size:10px}
+.account-page .map-canvas{height:255px;border-radius:8px;overflow:hidden}
+.account-page .route-summary{font-size:11px;font-weight:700;color:#201b68}
+.account-page .muted-copy{font-size:10px;line-height:1.5;color:#858797}
+.account-page footer{background:#171541;color:#d0cfe2;padding:17px max(calc((100vw - 1160px)/2),24px);font-size:10px}
+.account-page footer .brand{color:#fff}.account-page footer .brand-mark{background:#fff;color:#201b68;width:28px;height:28px;font-size:14px}
+@media(max-width:700px){
+.account-page .app-header{height:56px;padding:0 14px}.account-page .brand{font-size:11px;gap:7px}.account-page .brand-mark{width:30px;height:30px;font-size:16px}.account-page .back-link{font-size:10px}
+.account-page .page-main{padding:14px 12px 30px}.account-page .page-intro{padding:20px 17px;margin-bottom:13px;border-radius:12px;min-height:130px}
+.account-page .page-intro h1{font-size:23px;margin:8px 0}.account-page .page-intro>p:last-child{font-size:10px;line-height:1.5;max-width:225px}
+.account-page .page-intro:after{right:15px;width:52px;height:52px;border-radius:15px;font-size:29px;box-shadow:0 0 0 9px #ffffff0d,0 0 0 18px #ffffff08}
+.account-page #auth-card{padding:16px;border-radius:12px}.account-page #auth-card>h2{font-size:17px;margin-bottom:13px}
+.account-page .account-form{gap:10px}.account-page .account-form label{font-size:10px}
+.account-page .account-form input,.account-page .account-form select,.account-page .account-form textarea{min-height:44px;padding:10px;font-size:16px;border-radius:8px}
+.account-page .btn{min-height:44px;font-size:11px}.account-page .account-divider{margin:17px 0 13px}
+.account-page .workspace-card{padding:15px;border-radius:12px}.account-page .dash-head{align-items:flex-start}.account-page .dash-head h2{font-size:20px}.account-page .map-picker{padding:9px}.account-page .map-canvas{height:225px}
+.account-page footer{padding:14px 13px;font-size:9px;gap:8px}
+}
