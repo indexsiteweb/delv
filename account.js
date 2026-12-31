@@ -531,7 +531,7 @@ if(page==="customer"&&$("#order-form")){
  }));
  $("#public-login-cta")?.addEventListener("click",()=>{publicHome.hidden=true;authCard.hidden=false;authCard.scrollIntoView({behavior:"smooth",block:"start"});});
  $("#back-to-public")?.addEventListener("click",()=>{authCard.hidden=true;publicHome.hidden=false;publicHome.scrollIntoView({behavior:"smooth",block:"start"});});
- enhanceOrderForm();
+ enhanceOrderForm();initClientTabs();
  const bookingPanel=$(".booking-panel");if(bookingPanel&&!document.body.classList.contains("client-booking-page"))bookingPanel.hidden=true;
  const serviceSelect=$("#service-type"),kind=$("#delivery-kind"),kindWrap=$("#delivery-kind-wrap"),restaurant=$("#restaurant-fields"),description=$("#request-description"),descriptionTitle=$("#request-description-title");
  const modes={
@@ -556,7 +556,7 @@ if(page==="customer"&&$("#order-form")){
  }
  document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>{location.href="./client-commande.html?service="+encodeURIComponent(btn.dataset.serviceChoice);}));
  serviceSelect.addEventListener("change",()=>{customerGpsPosition=null;["pickup","delivery"].forEach(which=>{$("#"+which+"-latitude").value="";$("#"+which+"-longitude").value="";});setService(serviceSelect.value);updateCustomerLocationStatus("Actualisez votre position GPS pour ce service.",false);});kind.addEventListener("change",setDeliveryKind);
- const requestedService=new URLSearchParams(location.search).get("service");setService(["delivery","passenger_transport","goods_transport"].includes(requestedService)?requestedService:"delivery");setDeliveryKind();
+ const requestedService=new URLSearchParams(location.search).get("service");setService(["delivery","passenger_transport","goods_transport"].includes(requestedService)?requestedService:"delivery");setDeliveryKind();serviceSelect.dispatchEvent(new Event("change"));kind.dispatchEvent(new Event("change"));
 }
 $("#logout")?.addEventListener("click",async()=>{stopLocationWatch();if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();location.reload();});
 if(page==="provider")$("#online-toggle")?.addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();loadProviderActiveOrder();}});
