@@ -1,5 +1,5 @@
 const SUPABASE_URL="https://vyanyfltvlrosnzkkcoo.supabase.co";
-const SUPABASE_KEY="sb_publishable_ywgCNV_KrcMIP4vJU3MzQ_mgUzSDy0";
+const SUPABASE_KEY="sb_publishable_ywgCNV_cKrcMIP4vJU3MzQ_mgUzSDy0";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
