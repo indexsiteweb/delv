@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
-let customerGpsPosition=null;let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null;
+let customerGpsPosition=null;let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null,testCustomerMarker=null,testRouteLine=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",delivered:type==="passenger_transport"?"Passager arrivé":type==="goods_transport"?"Marchandise déchargée":kind==="food"?"Repas livré":kind==="parcel"?"Colis livré":"Livraison terminée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
@@ -116,7 +116,29 @@ function initProviderMap(){
  if(providerMap||!window.L||!$("#provider-map"))return;
  providerMap=L.map("provider-map").setView(MAP_CENTER,13);
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(providerMap);
+ const testBtn=document.createElement("button");testBtn.type="button";testBtn.className="btn secondary";testBtn.textContent="Tester un trajet fictif (5 km)";testBtn.style.marginTop="12px";testBtn.addEventListener("click",testFiveKmRoute);$("#provider-map").insertAdjacentElement("afterend",testBtn);
  setTimeout(()=>providerMap.invalidateSize(),250);
+}
+async function testFiveKmRoute(){
+ if(!providerMap)return;
+ const origin=providerMarker?.getLatLng();
+ if(!origin){msg("location-message","Activez « En ligne » et attendez que votre position GPS apparaisse avant le test.");return;}
+ const lat=origin.lat+5/111.32,lng=origin.lng,target=L.latLng(lat,lng);
+ if(testCustomerMarker)providerMap.removeLayer(testCustomerMarker);
+ if(testRouteLine)providerMap.removeLayer(testRouteLine);
+ testCustomerMarker=L.marker(target).bindPopup("Client fictif · environ 5 km").addTo(providerMap);
+ msg("location-message","Test : calcul du trajet vers un client fictif situé à environ 5 km…");
+ try{
+  const url="https://router.project-osrm.org/route/v1/driving/"+origin.lng+","+origin.lat+";"+lng+","+lat+"?overview=full&geometries=geojson&steps=false";
+  const response=await fetch(url);if(!response.ok)throw new Error("routing unavailable");
+  const data=await response.json();if(data.code!=="Ok"||!data.routes?.length)throw new Error("no route");
+  testRouteLine=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:7,opacity:1,dashArray:"10 7"}}).addTo(providerMap);
+  providerMap.fitBounds(L.featureGroup([providerMarker,testCustomerMarker,testRouteLine]).getBounds().pad(.2));
+  msg("location-message","اختبار ناجح: ظهرت نقطة العميل الوهمية والخط. مسافة الطريق: "+(data.routes[0].distance/1000).toFixed(1)+" كم. لم يتم إنشاء طلب أو حفظ موقع وهمي.");
+ }catch(error){
+  providerMap.fitBounds(L.featureGroup([providerMarker,testCustomerMarker]).getBounds().pad(.2));
+  msg("location-message","ظهرت نقطة العميل الوهمية، لكن خدمة رسم الطريق OSRM غير متاحة الآن. لم يتم حفظ أي بيانات وهمية.");
+ }
 }
 function stopLocationWatch(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}msg("location-message","Position non partagée.");}
 async function saveProviderPosition(pos){
