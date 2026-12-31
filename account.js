@@ -1,5 +1,5 @@
 const SUPABASE_URL="https://vyanyfltvlrosnzkkcoo.supabase.co";
-const SUPABASE_KEY="sb_publishable_ywgCNV_cKrcMIP4vJU3MzQ_mgUzSDy0";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5YW55Zmx0dmxyb3NuemtrY29vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MTgyMDUsImV4cCI6MjExNDI5NDIwNX0.ym_7JYYpZPaRkIblvmhGi6rilQY2yAqRREeQ_oML-70";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
