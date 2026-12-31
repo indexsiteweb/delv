@@ -108,7 +108,7 @@ async function loadCustomerTracking(){
  const {data,error}=await db.rpc("customer_active_order");
  if(error){host.textContent="Le suivi sera disponible dès que votre demande sera acceptée.";return;}
  const order=data?.[0];
- if(!order){host.textContent="Aucune commande acceptée pour le moment. Vos demandes en attente restent visibles dans Mes commandes.";return;}
+ if(!order){host.textContent="Aucune commande acceptée pour le moment. Vos demandes en attente restent visibles dans Mes commandes.";lastCustomerTrackingId=null;lastCustomerRouteKey=null;[customerProviderMarker,customerPickupMarker,customerDeliveryMarker,customerTrackingRoute].forEach(layer=>{if(layer&&customerTrackingMap)customerTrackingMap.removeLayer(layer);});customerProviderMarker=null;customerPickupMarker=null;customerDeliveryMarker=null;customerTrackingRoute=null;return;}
  host.replaceChildren();
  const heading=document.createElement("strong");heading.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(heading);
  const info=document.createElement("p");info.className="muted-copy";info.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(info);
@@ -132,16 +132,22 @@ async function loadCustomerTracking(){
 async function drawProviderActiveRoute(order){
  if(!providerMap||!order)return;const points=[];
  if(providerMarker){const p=providerMarker.getLatLng();points.push([p.lat,p.lng]);}
- if(!["picked_up","in_delivery"].includes(order.status)&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
- if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude))points.push([order.delivery_latitude,order.delivery_longitude]);
- if(points.length<2)return;
- const coords=points.map(p=>p[1]+","+p[0]).join(";");
+ const pickupPending=!["picked_up","in_delivery"].includes(order.status);
+ if(pickupPending&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude)){
+  const p=[order.pickup_latitude,order.pickup_longitude];points.push(p);
+  if(providerPickupMarker)providerPickupMarker.setLatLng(p);else providerPickupMarker=L.marker(p).bindPopup("Point de prise en charge").addTo(providerMap);
+ }else if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}
+ if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude)){
+  const d=[order.delivery_latitude,order.delivery_longitude];points.push(d);
+  if(providerDeliveryMarker)providerDeliveryMarker.setLatLng(d);else providerDeliveryMarker=L.marker(d).bindPopup("Destination").addTo(providerMap);
+ }
+ if(points.length<2)return;const coords=points.map(p=>p[1]+","+p[0]).join(";");
  try{const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");const d=await r.json();if(!d.routes?.[0])return;if(providerRouteLine)providerRouteLine.remove();providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(providerMap);providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[25,25]});}catch(e){}
 }
 async function loadProviderActiveOrder(){
  const host=$("#provider-active-order");if(!host)return;const {data,error}=await db.rpc("provider_active_order");
  if(error){host.textContent="Impossible de charger la mission en cours.";return;}const order=data?.[0];
- if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;lastProviderRouteKey=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}return;}
+ if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;lastProviderRouteKey=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}if(providerDeliveryMarker){providerDeliveryMarker.remove();providerDeliveryMarker=null;}return;}
  host.replaceChildren();const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(title);
  const details=document.createElement("p");details.className="muted-copy";details.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(details);
  if(order.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+order.restaurant_name;host.append(rest);}
