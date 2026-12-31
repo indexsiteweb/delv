@@ -958,3 +958,9 @@ body.account-page.app-client .booking-panel[hidden],
 body.account-page.app-client .ml-client-tab-panel[hidden],
 body.account-page.app-client .ml-booking-panel[hidden],
 body.account-page.app-client .ml-client-tabs[hidden]{display:none!important}
+
+
+/* Remove legacy bottom-nav reservation from pages that do not render a fixed bottom navigation. */
+body.ml-new-home,
+body.ml-auth-page,
+body.account-page.app-provider{padding-bottom:0!important}
