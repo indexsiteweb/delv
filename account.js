@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
-let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null;
+let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v){return ({delivery:"Livraison & courses",passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"En préparation",in_delivery:"En cours",delivered:"Livrée / terminée",cancelled:"Annulée"})[v]||v;}
@@ -113,7 +113,7 @@ async function loadCustomerTracking(){
   if(Number.isFinite(order.provider_latitude)&&Number.isFinite(order.provider_longitude)){
    const p=[order.provider_latitude,order.provider_longitude];if(customerProviderMarker)customerProviderMarker.setLatLng(p);else customerProviderMarker=L.marker(p).bindPopup("Votre prestataire").addTo(customerTrackingMap);
   }
-  if(order.id!==lastCustomerTrackingId||order.provider_location_updated_at){lastCustomerTrackingId=order.id;drawCustomerTrackingRoute(order);}
+  const routeKey=order.id+":"+(order.provider_location_updated_at||"no-provider-fix")+":"+order.status;if(routeKey!==lastCustomerRouteKey){lastCustomerRouteKey=routeKey;lastCustomerTrackingId=order.id;drawCustomerTrackingRoute(order);}
  }
 }
 async function drawProviderActiveRoute(order){
@@ -139,7 +139,7 @@ async function loadProviderActiveOrder(){
  const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point GPS")+" → Destination : "+order.delivery_address;host.append(route);
  const next={confirmed:["preparing","Marquer comme préparée"],preparing:["in_delivery","Démarrer le trajet"],in_delivery:["delivered","Terminer la mission"]}[order.status];
  if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {data:updated,error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0]));await loadProviderActiveOrder();});host.append(btn);}
- initProviderMap();await drawProviderActiveRoute(order);lastProviderActiveId=order.id;
+ initProviderMap();const providerPos=providerMarker?providerMarker.getLatLng():null;const routeKey=order.id+":"+order.status+":"+(providerPos?providerPos.lat.toFixed(4)+","+providerPos.lng.toFixed(4):"no-gps");if(routeKey!==lastProviderRouteKey){lastProviderRouteKey=routeKey;await drawProviderActiveRoute(order);}lastProviderActiveId=order.id;
 }
 function startRefresh(){
  if(refreshTimer)clearInterval(refreshTimer);
