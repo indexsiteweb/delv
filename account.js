@@ -487,7 +487,7 @@ if(page==="customer"&&$("#order-form")){
  $("#public-login-cta")?.addEventListener("click",()=>{publicHome.hidden=true;authCard.hidden=false;authCard.scrollIntoView({behavior:"smooth",block:"start"});});
  $("#back-to-public")?.addEventListener("click",()=>{authCard.hidden=true;publicHome.hidden=false;publicHome.scrollIntoView({behavior:"smooth",block:"start"});});
  enhanceOrderForm();
- const bookingPanel=$(".booking-panel");if(bookingPanel)bookingPanel.hidden=true;
+ const bookingPanel=$(".booking-panel");if(bookingPanel&&!document.body.classList.contains("client-booking-page"))bookingPanel.hidden=true;
  const serviceSelect=$("#service-type"),kind=$("#delivery-kind"),kindWrap=$("#delivery-kind-wrap"),restaurant=$("#restaurant-fields"),description=$("#request-description"),descriptionTitle=$("#request-description-title");
  const modes={
   delivery:{pickup:"Point de retrait / restaurant (facultatif)",destination:"Votre position actuelle (GPS)",description:"Détails de la commande",placeholder:"Décrivez le repas, le colis ou les achats…"},
