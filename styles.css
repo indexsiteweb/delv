@@ -808,3 +808,54 @@ footer .brand{color:#252525!important}
 .ml-booking-progress-step{position:relative;z-index:1}
 .ml-booking-progress-step b{font-size:12px!important}
 .ml-booking-next:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Client workspace navigation: three clear destinations. */
+.ml-client-tab-content{width:100%;min-width:0;margin:18px 0 90px}
+.ml-client-tab-panel{width:100%;min-width:0}
+.ml-client-tab-panel[hidden]{display:none!important}
+.ml-client-tab-panel>.service-picker{margin-bottom:16px}
+.ml-client-tab-panel>.booking-panel{margin:0 auto;max-width:780px}
+.ml-client-tab-panel>.orders-panel,.ml-client-tab-panel>.mini-map-info{max-width:780px;margin:0 auto}
+.ml-client-tabs{position:fixed;z-index:80;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eee;box-shadow:0 -7px 24px #1717170d}
+.ml-client-tab{min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:0;border-radius:12px;background:#fff;color:#777;font-family:inherit;cursor:pointer}
+.ml-client-tab>span{font-size:21px;line-height:1}
+.ml-client-tab>small{font-size:10px;font-weight:700;white-space:nowrap}
+.ml-client-tab.is-active{background:#fff2f2;color:#d71920}
+.ml-client-tab.is-active>small{font-weight:800}
+.ml-booking-flow{width:100%}
+.ml-booking-panel[hidden]{display:none!important}
+.ml-booking-progress{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:5px!important;position:relative;margin:0 0 20px!important;padding:0!important}
+.ml-booking-progress:before,.ml-booking-progress:after{display:none!important}
+.ml-booking-progress-step{display:flex!important;min-width:0!important;min-height:54px!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important;padding:6px 3px!important;border:1px solid #eee!important;border-radius:11px!important;background:#fff!important}
+.ml-booking-progress-step span{display:grid!important;place-items:center!important;width:23px!important;height:23px!important;border-radius:50%!important;background:#f1f1f1!important;color:#777!important;font-size:10px!important}
+.ml-booking-progress-step b{font-size:9px!important;white-space:nowrap!important}
+.ml-booking-progress-step.is-current{background:#fff3f3!important;border-color:#d71920!important;color:#d71920!important}
+.ml-booking-progress-step.is-current span,.ml-booking-progress-step.is-done span{background:#d71920!important;color:#fff!important}
+.ml-booking-progress-step.is-done{border-color:#f0d1d2!important;color:#b9151b!important}
+.ml-booking-step-heading{display:flex!important;align-items:center!important;gap:12px!important;margin:0 0 18px!important;padding:15px!important;border:1px solid #f2dddd!important;border-radius:13px!important;background:#fff7f7!important}
+.ml-booking-step-heading>span{display:grid!important;place-items:center!important;flex:none!important;width:38px!important;height:38px!important;border-radius:12px!important;background:#d71920!important;color:#fff!important;font-weight:800!important}
+.ml-booking-step-heading b,.ml-booking-step-heading small{display:block!important}
+.ml-booking-step-heading b{font-size:15px!important}
+.ml-booking-step-heading small{margin-top:4px!important;color:#777!important;font-size:11px!important;line-height:1.5!important}
+.ml-booking-panel>label,.ml-booking-panel .service-select-label label,.ml-booking-panel #delivery-kind-wrap label,.ml-booking-panel #restaurant-fields label,.ml-booking-panel #request-description-title,.ml-booking-panel .route-fields label{display:grid!important;gap:9px!important}
+.ml-booking-panel input,.ml-booking-panel select,.ml-booking-panel textarea{min-height:49px!important;font-size:15px!important}
+.ml-booking-panel textarea{min-height:105px!important;resize:vertical!important}
+.ml-booking-nav{display:flex!important;gap:10px!important;margin-top:20px!important}
+.ml-booking-nav .btn{min-height:50px!important;flex:1!important;justify-content:center!important}
+.ml-booking-nav .ml-booking-back{background:#fff!important;color:#d71920!important;border:1px solid #d71920!important}
+.ml-booking-nav.is-final{display:none!important}
+.ml-booking-summary{padding:15px!important;margin:10px 0 18px!important;border:1px solid #f2dddd!important;border-radius:13px!important;background:#fff7f7!important}
+.ml-booking-summary>b{display:block!important;margin-bottom:10px!important;color:#d71920!important}
+.ml-booking-summary p{margin:8px 0!important;font-size:12px!important;line-height:1.5!important}
+.ml-booking-panel .submit-order{min-height:52px!important;width:100%!important;justify-content:center!important;margin-top:12px!important}
+@media(max-width:600px){
+ .ml-client-tab-content{margin-top:12px;margin-bottom:90px}
+ .ml-client-tabs{padding-left:8px;padding-right:8px}
+ .ml-client-tab{min-height:56px}
+ .ml-client-tab>small{font-size:9px}
+ .ml-booking-progress{grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:4px!important}
+ .ml-booking-progress-step{min-height:51px!important}
+ .ml-booking-progress-step b{font-size:8px!important}
+ .ml-booking-step-heading b{font-size:14px!important}
+}
