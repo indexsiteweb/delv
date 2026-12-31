@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
-let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0;
+let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v){return ({delivery:"Livraison & courses",passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"En préparation",in_delivery:"En cours",delivered:"Livrée / terminée",cancelled:"Annulée"})[v]||v;}
@@ -67,10 +67,93 @@ function startLocationWatch(){
  initProviderMap();msg("location-message","En attente de l’autorisation de localisation…");
  watchId=navigator.geolocation.watchPosition(saveProviderPosition,err=>{const text=err.code===1?"Autorisation refusée. Autorisez la localisation pour partager votre position.":"Position GPS indisponible. Vérifiez le signal et réessayez.";msg("location-message",text);},{enableHighAccuracy:true,maximumAge:8000,timeout:20000});
 }
+
+function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"Préparation",in_delivery:"En cours de trajet",delivered:"Terminée",cancelled:"Annulée"})[v]||v;}
+function initCustomerTrackingMap(){
+ const host=$("#customer-tracking-map");if(!host||customerTrackingMap||!window.L)return;
+ customerTrackingMap=L.map(host).setView(MAP_CENTER,13);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(customerTrackingMap);
+ setTimeout(()=>customerTrackingMap.invalidateSize(),200);
+}
+function drawCustomerTrackingRoute(order){
+ if(!customerTrackingMap||!order)return;
+ const points=[];
+ if(Number.isFinite(order.provider_latitude)&&Number.isFinite(order.provider_longitude))points.push([order.provider_latitude,order.provider_longitude]);
+ if(Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
+ if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude))points.push([order.delivery_latitude,order.delivery_longitude]);
+ if(points.length<2)return;
+ const coords=points.map(p=>p[1]+","+p[0]).join(";");
+ fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false").then(r=>r.json()).then(data=>{
+  if(!data.routes?.[0])return;
+  if(customerTrackingRoute)customerTrackingRoute.remove();
+  customerTrackingRoute=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(customerTrackingMap);
+  customerTrackingMap.fitBounds(customerTrackingRoute.getBounds(),{padding:[24,24]});
+ }).catch(()=>{});
+}
+async function loadCustomerTracking(){
+ const host=$("#customer-active-order-info");if(!host)return;
+ const {data,error}=await db.rpc("customer_active_order");
+ if(error){host.textContent="Le suivi sera disponible dès que votre demande sera acceptée.";return;}
+ const order=data?.[0];
+ if(!order){host.textContent="Aucune commande acceptée pour le moment. Vos demandes en attente restent visibles dans Mes commandes.";return;}
+ host.replaceChildren();
+ const heading=document.createElement("strong");heading.textContent=order.public_reference+" · "+statusLabel(order.status);host.append(heading);
+ const info=document.createElement("p");info.className="muted-copy";info.textContent=serviceLabel(order.service_type)+" — "+order.request_description;host.append(info);
+ const provider=document.createElement("p");provider.className="tracking-provider";provider.textContent="Votre prestataire : "+(order.provider_name||"Partenaire MICHLET");host.append(provider);
+ if(order.provider_phone){const phone=document.createElement("a");phone.href="tel:"+order.provider_phone.replace(/[^+0-9]/g,"");phone.className="tracking-call";phone.textContent="Appeler le prestataire";host.append(phone);}
+ const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
+ initCustomerTrackingMap();
+ if(customerTrackingMap){
+  if(Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude)){
+   const p=[order.pickup_latitude,order.pickup_longitude];if(customerPickupMarker)customerPickupMarker.setLatLng(p);else customerPickupMarker=L.circleMarker(p,{radius:7,color:"#279b70",fillColor:"#279b70",fillOpacity:1}).addTo(customerTrackingMap);
+  }
+  if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude)){
+   const p=[order.delivery_latitude,order.delivery_longitude];if(customerDeliveryMarker)customerDeliveryMarker.setLatLng(p);else customerDeliveryMarker=L.marker(p).addTo(customerTrackingMap);
+  }
+  if(Number.isFinite(order.provider_latitude)&&Number.isFinite(order.provider_longitude)){
+   const p=[order.provider_latitude,order.provider_longitude];if(customerProviderMarker)customerProviderMarker.setLatLng(p);else customerProviderMarker=L.marker(p).bindPopup("Votre prestataire").addTo(customerTrackingMap);
+  }
+  if(order.id!==lastCustomerTrackingId||order.provider_location_updated_at){lastCustomerTrackingId=order.id;drawCustomerTrackingRoute(order);}
+ }
+}
+async function drawProviderActiveRoute(order){
+ if(!providerMap||!order)return;
+ const points=[];
+ if(providerMarker){const p=providerMarker.getLatLng();points.push([p.lat,p.lng]);}
+ if(Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
+ if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude))points.push([order.delivery_latitude,order.delivery_longitude]);
+ if(points.length<2)return;
+ const coords=points.map(p=>p[1]+","+p[0]).join(";");
+ try{const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");const d=await r.json();if(!d.routes?.[0])return;if(providerRouteLine)providerRouteLine.remove();providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(providerMap);providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[25,25]});}catch(e){}
+}
+async function loadProviderActiveOrder(){
+ const host=$("#provider-active-order");if(!host)return;
+ const {data,error}=await db.rpc("provider_active_order");
+ if(error){host.textContent="Impossible de charger la mission en cours.";return;}
+ const order=data?.[0];
+ if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}return;}
+ host.replaceChildren();
+ const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status);host.append(title);
+ const details=document.createElement("p");details.className="muted-copy";details.textContent=serviceLabel(order.service_type)+" — "+order.request_description;host.append(details);
+ const contact=document.createElement("p");contact.className="muted-copy";contact.textContent="Client : "+order.customer_name+" · "+order.customer_phone;host.append(contact);
+ const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point GPS")+" → Destination : "+order.delivery_address;host.append(route);
+ const next={confirmed:["preparing","Marquer comme préparée"],preparing:["in_delivery","Démarrer le trajet"],in_delivery:["delivered","Terminer la mission"]}[order.status];
+ if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {data:updated,error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0]));await loadProviderActiveOrder();});host.append(btn);}
+ initProviderMap();await drawProviderActiveRoute(order);lastProviderActiveId=order.id;
+}
+function startRefresh(){
+ if(refreshTimer)clearInterval(refreshTimer);
+ refreshTimer=setInterval(()=>{
+  if(!activeProfile)return;
+  if(page==="customer"){loadCustomerOrders();loadCustomerTracking();}
+  else{loadProviderOrders();loadProviderActiveOrder();}
+ },5000);
+}
+
 function show(p){
  activeProfile=p;$("#auth-card").hidden=true;$("#"+(page==="customer"?"customer-workspace":"provider-workspace")).hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;
- if(page==="provider"){const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";$("#online-toggle").disabled=!ok;$("#online-toggle").checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();}
- else{initCustomerMap();loadCustomerOrders();}
+ if(page==="provider"){const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";$("#online-toggle").disabled=!ok;$("#online-toggle").checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
+ else{initCustomerMap();loadCustomerOrders();loadCustomerTracking();initCustomerTrackingMap();}
 }
 async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,serviceLabel(o.service_type)+" · "+o.request_description,o.status);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
 async function loadProviderOrders(){const host=$("#provider-orders");if(!host)return;host.replaceChildren();if(!activeProfile?.is_approved){host.textContent="Votre compte doit être validé par l’équipe MICHLET LOGISTIC avant de recevoir des demandes.";return;}if(!activeProfile.is_online){host.textContent="Passez En ligne pour afficher les demandes compatibles avec vos services et votre véhicule.";return;}const {data,error}=await db.rpc("provider_available_orders");if(error){host.textContent="Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}if(!data?.length){host.textContent="Aucune demande compatible pour le moment. Les nouvelles demandes apparaîtront ici.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,serviceLabel(o.service_type)+" · "+o.request_description,"pending");const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(o.pickup_address||"À préciser")+" — Arrivée : "+o.delivery_address;card.append(route);const accept=document.createElement("button");accept.type="button";accept.className="btn";accept.textContent="Accepter cette demande";accept.addEventListener("click",async()=>{accept.disabled=true;accept.textContent="Acceptation…";const {data:accepted,error:acceptError}=await db.rpc("accept_provider_order",{p_order_id:o.id});if(acceptError){accept.disabled=false;accept.textContent="Accepter cette demande";alert("Cette demande n’est peut-être plus disponible. Actualisez la liste.");await loadProviderOrders();return;}alert("Demande acceptée : "+(accepted?.[0]?.public_reference||o.public_reference));await loadProviderOrders();});card.append(accept);host.append(card);});}
@@ -99,6 +182,6 @@ if(page==="customer"){
  setService("delivery");
 }
 $("#logout")?.addEventListener("click",async()=>{stopLocationWatch();await db.auth.signOut();location.reload();});
-if(page==="provider")$("#online-toggle").addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();}});
-if(page==="customer")$("#order-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),asap=f.get("is_asap")==="on";if(!f.get("pickup_latitude")||!f.get("delivery_latitude")){msg("order-message","Veuillez sélectionner le départ et l’arrivée sur la carte.");return;}msg("order-message","Envoi en cours…");const {data,error}=await db.rpc("submit_public_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:f.get("service_type"),p_request_description:f.get("request_description"),p_pickup_address:f.get("pickup_address"),p_pickup_latitude:Number(f.get("pickup_latitude")),p_pickup_longitude:Number(f.get("pickup_longitude")),p_delivery_address:f.get("delivery_address"),p_delivery_latitude:Number(f.get("delivery_latitude")),p_delivery_longitude:Number(f.get("delivery_longitude")),p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});if(error){msg("order-message","Impossible d’envoyer la demande. Vérifiez les champs et réessayez.");console.error(error);return;}msg("order-message","Demande envoyée ! Référence : "+(data?.[0]?.public_reference||"confirmée"));e.currentTarget.reset();pickupMarker?.remove();deliveryMarker?.remove();routeLine?.remove();pickupMarker=null;deliveryMarker=null;routeLine=null;$("#route-summary").textContent="La distance routière sera calculée après le choix des deux points.";await loadCustomerOrders();});
-(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await load();})();
+if(page==="provider")$("#online-toggle").addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();loadProviderActiveOrder();}});
+if(page==="customer")$("#order-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),asap=f.get("is_asap")==="on";if(!f.get("pickup_latitude")||!f.get("delivery_latitude")){msg("order-message","Veuillez sélectionner le départ et l’arrivée sur la carte.");return;}msg("order-message","Envoi en cours…");const {data,error}=await db.rpc("submit_public_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:f.get("service_type"),p_request_description:f.get("request_description"),p_pickup_address:f.get("pickup_address"),p_pickup_latitude:Number(f.get("pickup_latitude")),p_pickup_longitude:Number(f.get("pickup_longitude")),p_delivery_address:f.get("delivery_address"),p_delivery_latitude:Number(f.get("delivery_latitude")),p_delivery_longitude:Number(f.get("delivery_longitude")),p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});if(error){msg("order-message","Impossible d’envoyer la demande. Vérifiez les champs et réessayez.");console.error(error);return;}msg("order-message","Demande envoyée ! Référence : "+(data?.[0]?.public_reference||"confirmée"));e.currentTarget.reset();pickupMarker?.remove();deliveryMarker?.remove();routeLine?.remove();pickupMarker=null;deliveryMarker=null;routeLine=null;$("#route-summary").textContent="La distance routière sera calculée après le choix des deux points.";await loadCustomerOrders();await loadCustomerTracking();});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await load();if(session)startRefresh();})();
