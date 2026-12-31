@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f36b21"><meta name="description" content="MICHLET LOGISTIC — livraison, achats et transport de colis dans la daïra d'Aïn El Hammam.">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <title>MICHLET LOGISTIC</title>
 </head>
 <body>
@@ -31,9 +31,9 @@
         <label>Votre nom<input name="customer_name" required minlength="2" maxlength="100" placeholder="Nom et prénom"></label>
         <label>Votre téléphone<input name="customer_phone" required type="tel" placeholder="0X XX XX XX XX"></label>
         <label class="wide">Décrivez votre demande<textarea name="request_description" required minlength="3" maxlength="3000" rows="3" placeholder="Que souhaitez-vous acheter ou transporter ?"></textarea></label>
-        <label>Lieu de ramassage <span class="optional">(facultatif)</span><input name="pickup_address" placeholder="Adresse ou village si connu"><button type="button" class="geo-button" data-location="pickup">◎ Utiliser ma position GPS</button><small id="pickup-location-status"></small></label>
+        <label>Lieu de ramassage <span class="optional">(facultatif)</span><input name="pickup_address" placeholder="Adresse ou village si connu"><button type="button" class="geo-button" data-location="pickup">◎ Utiliser ma position GPS</button><button type="button" class="geo-button map-toggle" data-map-toggle="pickup">⌖ Choisir sur la carte</button><div id="pickup-map" class="location-map" hidden></div><small id="pickup-location-status" aria-live="polite"></small></label>
         <input type="hidden" name="pickup_latitude"><input type="hidden" name="pickup_longitude">
-        <label>Lieu de livraison <b class="req">*</b><input name="delivery_address" required placeholder="Adresse, village ou commune"><button type="button" class="geo-button" data-location="delivery">◎ Utiliser ma position GPS</button><small id="delivery-location-status"></small></label>
+        <label>Lieu de livraison <b class="req">*</b><input name="delivery_address" required placeholder="Adresse, village ou commune"><button type="button" class="geo-button" data-location="delivery">◎ Utiliser ma position GPS</button><button type="button" class="geo-button map-toggle" data-map-toggle="delivery">⌖ Choisir sur la carte</button><div id="delivery-map" class="location-map" hidden></div><small id="delivery-location-status" aria-live="polite"></small></label>
         <input type="hidden" name="delivery_latitude"><input type="hidden" name="delivery_longitude">
         <label>Date souhaitée<input name="requested_date" id="date" type="date" required></label>
         <label>Heure souhaitée<select name="requested_time" id="time" required></select></label>
@@ -58,5 +58,5 @@
 </main>
 <nav class="bottom-nav" aria-label="Navigation principale"><a class="nav-item active" href="#accueil"><span>⌂</span><small>Accueil</small></a><a class="nav-item" href="#services"><span>▦</span><small>Services</small></a><a class="nav-order" href="#commande"><span>＋</span><small>Commander</small></a><a class="nav-item" href="#suivi"><span>▤</span><small>Suivi</small></a><a class="nav-item" href="#admin"><span>♙</span><small>Compte</small></a></nav>
 <footer><span class="brand"><span class="brand-mark">M</span> MICHLET LOGISTIC</span><span>Service local · Aïn El Hammam, Algérie</span></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="./app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="./app.js"></script>
 </body></html>
