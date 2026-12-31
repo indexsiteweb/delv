@@ -466,3 +466,14 @@ body:not(.home-page) footer .brand{color:#fff}
  .app-client .map-canvas,.app-provider .map-canvas{height:235px}.provider-map-card .map-canvas{height:270px}
  .provider-status-card{padding:13px;align-items:flex-start}.online-switch{font-size:9px;white-space:nowrap}
 }
+
+.tracking-info{display:grid;gap:7px;margin:12px 0;padding:12px;border:1px solid #e9e8f2;border-radius:10px;background:#fafaff;font-size:11px;line-height:1.5;color:#29265e}
+.tracking-info strong{font:800 12px Manrope;color:#211d5c}
+.tracking-provider{margin:0;color:#39347a;font-weight:700}
+.tracking-call{display:inline-flex;justify-content:center;align-items:center;width:max-content;padding:8px 12px;border-radius:8px;background:#201b68;color:white;text-decoration:none;font-size:10px;font-weight:800}
+.tracking-map{height:240px!important;margin:10px 0 14px}
+.active-mission{padding:12px;border:1px solid #e9e8f2;border-radius:10px;background:#fafaff;margin-bottom:14px}
+.active-mission>.eyebrow,.available-missions>.eyebrow{font-size:9px;font-weight:800;letter-spacing:.12em;color:#7b75ad}
+.active-mission #provider-active-order{display:grid;gap:8px;font-size:11px;line-height:1.5}
+.active-mission #provider-active-order strong{font:800 13px Manrope;color:#211d5c}
+.available-missions{padding-top:5px}
