@@ -10,8 +10,7 @@ function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",delivered:type==="passenger_transport"?"Passager arrivé":type==="goods_transport"?"Marchandise déchargée":kind==="food"?"Repas livré":kind==="parcel"?"Colis livré":"Livraison terminée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
 function orderTypeLabel(o){return serviceLabel(o.service_type,o.delivery_kind);}
-function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"En préparation",in_delivery:"En cours",delivered:"Livrée / terminée",cancelled:"Annulée"})[v]||v;}
-function makeCard(title,details,status){const card=document.createElement("article");card.className="account-card";card.style.cssText="padding:16px;margin:12px 0;border:1px solid #e7e7e7;border-radius:14px;background:#fff";const h=document.createElement("strong");h.textContent=title;card.append(h);const p=document.createElement("p");p.className="muted-copy";p.textContent=details;card.append(p);if(status){const s=document.createElement("span");s.className="eyebrow";s.textContent=statusLabel(status);card.append(s);}return card;}
+function makeCard(title,details,status,order){const card=document.createElement("article");card.className="account-card";card.style.cssText="padding:16px;margin:12px 0;border:1px solid #e7e7e7;border-radius:14px;background:#fff";const h=document.createElement("strong");h.textContent=title;card.append(h);const p=document.createElement("p");p.className="muted-copy";p.textContent=details;card.append(p);if(status){const s=document.createElement("span");s.className="eyebrow";s.textContent=statusLabel(status,order);card.append(s);}return card;}
 let geocodeSequence=0;
 function initCustomerMap(){
  if(customerMap||!window.L)return;
@@ -90,7 +89,6 @@ function startLocationWatch(){
  watchId=navigator.geolocation.watchPosition(saveProviderPosition,err=>{const text=err.code===1?"Autorisation refusée. Autorisez la localisation pour partager votre position.":"Position GPS indisponible. Vérifiez le signal et réessayez.";msg("location-message",text);},{enableHighAccuracy:true,maximumAge:8000,timeout:20000});
 }
 
-function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"Préparation",in_delivery:"En cours de trajet",delivered:"Terminée",cancelled:"Annulée"})[v]||v;}
 function initCustomerTrackingMap(){
  const host=$("#customer-tracking-map");if(!host||customerTrackingMap||!window.L)return;
  customerTrackingMap=L.map(host).setView(MAP_CENTER,13);
@@ -167,7 +165,7 @@ function show(p){
  if(page==="provider"){const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";$("#online-toggle").disabled=!ok;$("#online-toggle").checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
  else{initCustomerMap();loadCustomerOrders();loadCustomerTracking();initCustomerTrackingMap();}
 }
-async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,delivery_kind,restaurant_name,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,o.status);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
+async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,delivery_kind,restaurant_name,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,o.status,o);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
 function addOfferMap(card,o){
  if(!window.L||!Number.isFinite(o.pickup_latitude_approx)||!Number.isFinite(o.delivery_latitude_approx))return;
  const mapHost=document.createElement("div");mapHost.className="offer-map";card.append(mapHost);
@@ -187,7 +185,7 @@ async function loadProviderOrders(){
  if(error){host.textContent="Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}
  if(!data?.length){host.textContent="Aucune demande compatible pour le moment. Les nouvelles demandes apparaîtront ici.";return;}
  data.forEach(o=>{
-  const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,"pending");
+  const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,"pending",o);
   if(o.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+o.restaurant_name;card.append(rest);}
   const schedule=document.createElement("p");schedule.className="muted-copy";schedule.textContent=o.is_asap?"Demande immédiate":("Prévue le "+(o.requested_date||"")+" à "+(o.requested_time||""));card.append(schedule);
   addOfferMap(card,o);
