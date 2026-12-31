@@ -495,3 +495,11 @@ body:not(.home-page) footer .brand{color:#fff}
 .app-provider #provider-active-order .btn{width:100%;white-space:normal;line-height:1.35;padding:10px 14px}
 
 .app-provider .offer-map-legend{margin:0 0 9px;color:#6f7085;font-size:9px;font-weight:700;letter-spacing:.01em}
+
+
+/* Mandatory customer GPS gate */
+.app-client .customer-location-status{margin:9px 0;padding:11px 12px;border:1px solid #ead9a6;border-radius:9px;background:#fff9e9;color:#725817;font-size:10px;line-height:1.55;font-weight:700}
+.app-client .customer-location-status.is-ready{border-color:#b9e4d3;background:#effaf5;color:#176d4c}
+.app-client .customer-location-status.is-error{border-color:#efc6c6;background:#fff3f3;color:#9a3434}
+.app-client .submit-order:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+.app-client .account-form input[readonly]{background:#f4f4fa;color:#45456a}
