@@ -2,7 +2,7 @@ const SUPABASE_URL="https://vyanyfltvlrosnzkkcoo.supabase.co";
 const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5YW55Zmx0dmxyb3NuemtrY29vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MTgyMDUsImV4cCI6MjExNDI5NDIwNX0.ym_7JYYpZPaRkIblvmhGi6rilQY2yAqRREeQ_oML-70";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
-const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
+const page=location.pathname.includes("partenaire")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
 let selectedPublicService=null,selectedPublicKind=null;let customerGpsPosition=null;let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,providerAccuracyCircle=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null,testCustomerMarker=null,testRouteLine=null;
@@ -475,7 +475,7 @@ async function loadProviderOrders(){
 async function load(){const {data,error}=await db.from(table).select("*").maybeSingle();if(!error&&data)show(data);}
 async function signup(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-signup-message";msg(id,"Création du compte…");const meta={account_type:page,full_name:String(f.get("full_name")).trim(),phone:String(f.get("phone")).trim()};if(page==="provider"){meta.vehicle_type=f.get("vehicle_type");meta.service_types=f.getAll("service_types");if(!meta.service_types.length){msg(id,"Choisissez au moins un service.");return;}}const {data,error}=await db.auth.signUp({email:String(f.get("email")).trim(),password:String(f.get("password")),options:{data:meta,emailRedirectTo:location.origin+location.pathname}});if(error){msg(id,"Inscription impossible : "+error.message);return;}if(!data.session){msg(id,"Compte créé. Confirmez votre adresse email, puis connectez-vous.");e.currentTarget.reset();return;}await load();msg(id,"Compte créé avec succès.");}
 async function login(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-login-message";msg(id,"Connexion…");const {error}=await db.auth.signInWithPassword({email:String(f.get("email")).trim(),password:String(f.get("password"))});if(error){msg(id,"Connexion impossible. Vérifiez vos identifiants.");return;}const {data,error:pe}=await db.from(table).select("*").maybeSingle();if(pe||!data){await db.auth.signOut();msg(id,"Ce compte n’appartient pas à cet espace. Utilisez le bon type de connexion.");return;}show(data);}
-$("#"+page+"-signup-form").addEventListener("submit",signup);$("#"+page+"-login-form").addEventListener("submit",login);
+$("#"+page+"-signup-form")?.addEventListener("submit",signup);$("#"+page+"-login-form")?.addEventListener("submit",login);
 if(page==="customer"){
  const publicHome=$("#client-public-home"),authCard=$("#auth-card");
  document.querySelectorAll("[data-public-service]").forEach(button=>button.addEventListener("click",()=>{
