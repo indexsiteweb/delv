@@ -677,3 +677,7 @@ body{font-family:'DM Sans',sans-serif!important;background:var(--ml-paper)!impor
  .ml-booking-step-heading{padding:12px}
  .ml-booking-nav .btn{min-height:46px}
 }
+
+
+/* Respect the HTML hidden state: never expose a private dashboard before login. */
+.client-dashboard[hidden],.provider-dashboard[hidden],#auth-card[hidden]{display:none!important}
