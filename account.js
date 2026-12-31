@@ -215,17 +215,70 @@ function renderOrderTimeline(status,serviceType,deliveryKind){
  wrap.append(rail);return wrap;
 }
 function enhanceOrderForm(){
- const form=$("#order-form");if(!form||form.querySelector(".ml-form-intro"))return;
- const intro=document.createElement("div");intro.className="ml-form-intro";intro.innerHTML='<span class="ml-form-icon">⌖</span><div><b>Votre prochaine course commence ici</b><small>Choisissez le service, indiquez les lieux et confirmez.</small></div>';
- form.prepend(intro);
- const addStep=(before,num,title,sub)=>{
-  const node=document.createElement("div");node.className="ml-form-step";node.innerHTML='<span>'+num+'</span><div><b>'+title+'</b><small>'+sub+'</small></div>';before.parentNode.insertBefore(node,before);
- };
- const service=form.querySelector(".service-select-label"),route=form.querySelector(".route-fields"),map=form.querySelector(".map-picker"),schedule=form.querySelector(".schedule-row");
- if(service)addStep(service,"01","Choisissez votre service","Le type de demande détermine les étapes.");
- if(route)addStep(route,"02","Où faut-il aller ?","Votre position GPS et les points du trajet.");
- if(schedule)addStep(schedule,"03","Quand en avez-vous besoin ?","Immédiatement ou à l’heure souhaitée.");
+ const form=$("#order-form");if(!form||form.querySelector(".ml-booking-flow"))return;
+ form.noValidate=true;
+ const intro=document.createElement("div");intro.className="ml-form-intro";intro.innerHTML='<span class="ml-form-icon">⌖</span><div><b>Réservez votre service en quelques étapes</b><small>Une demande simple, un suivi clair, sans frais cachés.</small></div>';
+ const flow=document.createElement("div");flow.className="ml-booking-flow";
+ const bar=document.createElement("div");bar.className="ml-booking-progress";bar.setAttribute("aria-label","Étapes de réservation");
+ const steps=[["01","Service"],["02","Lieux"],["03","Confirmation"]];
+ const panels=steps.map((s,i)=>{
+  const panel=document.createElement("section");panel.className="ml-booking-panel";panel.dataset.step=String(i+1);
+  const head=document.createElement("div");head.className="ml-booking-step-heading";head.innerHTML='<span>'+s[0]+'</span><div><b>'+["Quel service souhaitez-vous ?","Où se déroule le service ?","Quand souhaitez-vous le service ?"][i]+'</b><small>'+["Choisissez une catégorie et donnez les détails utiles.","Votre position GPS est nécessaire pour envoyer la demande.","Vérifiez les informations avant de confirmer."][i]+'</small></div>';
+  panel.append(head);flow.append(panel);return panel;
+ });
+ const service=form.querySelector(".service-select-label"),kind=form.querySelector("#delivery-kind-wrap"),restaurant=form.querySelector("#restaurant-fields"),description=form.querySelector("#request-description-label"),route=form.querySelector(".route-fields"),map=form.querySelector(".map-picker"),schedule=form.querySelector(".schedule-row"),asap=form.querySelector(".asap-check"),submit=form.querySelector(".submit-order"),message=form.querySelector("#order-message");
+ [service,kind,restaurant,description].forEach(n=>n&&panels[0].append(n));
+ [route,map].forEach(n=>n&&panels[1].append(n));
+ [schedule,asap].forEach(n=>n&&panels[2].append(n));
+ form.insertBefore(intro,form.firstChild);form.insertBefore(flow,intro.nextSibling);
+ const nav=document.createElement("div");nav.className="ml-booking-nav";
+ const back=document.createElement("button");back.type="button";back.className="btn secondary ml-booking-back";back.textContent="رجوع";
+ const next=document.createElement("button");next.type="button";next.className="btn ml-booking-next";next.textContent="متابعة ←";
+ nav.append(back,next);form.insertBefore(nav,submit);
+ const dots=steps.map((s,i)=>{const d=document.createElement("button");d.type="button";d.className="ml-booking-progress-step";d.innerHTML='<span>'+s[0]+'</span><b>'+s[1]+'</b>';d.addEventListener("click",()=>{if(i<activeStep)showStep(i);});bar.append(d);return d;});
+ form.insertBefore(bar,flow);
+ let activeStep=0;
+ function showStep(index){
+  activeStep=index;
+  panels.forEach((p,i)=>p.hidden=i!==index);
+  dots.forEach((d,i)=>{d.classList.toggle("is-current",i===index);d.classList.toggle("is-done",i<index);d.disabled=i>index;});
+  back.hidden=index===0;next.hidden=index===2;submit.hidden=index!==2;
+  next.textContent=index===1?"Vérifier les lieux →":"Continuer →";
+  nav.classList.toggle("is-final",index===2);
+  if(message)message.textContent="";
+  if(index===1&&window.customerMap)setTimeout(()=>customerMap.invalidateSize(),120);
+  if(index===2){
+   const summary=form.querySelector(".ml-booking-summary");
+   if(summary)summary.remove();
+   const box=document.createElement("div");box.className="ml-booking-summary";
+   const serviceName=$("#service-type")?.selectedOptions[0]?.textContent||"Service";
+   const destination=$("#delivery-address")?.value||"Position GPS";
+   const pickup=$("#pickup-address")?.value;
+   box.innerHTML='<b>Récapitulatif</b><span></span><span></span>';
+   box.children[1].textContent="Service : "+serviceName;
+   box.children[2].textContent="Destination : "+destination+(pickup?" · Retrait : "+pickup:"");
+   panels[2].insertBefore(box,panels[2].querySelector(".schedule-row"));
+  }
+ }
+ function validateStep(){
+  if(activeStep===0){
+   const serviceValue=$("#service-type").value;
+   const descriptionValue=$("#request-description").value.trim();
+   if(!serviceValue||descriptionValue.length<3){msg("order-message","Choisissez un service et ajoutez une courte description.");$("#request-description").focus();return false;}
+   if(serviceValue==="delivery"&&$("#delivery-kind").value==="food"&&!$("#restaurant-name").value.trim()){msg("order-message","Indiquez le nom du restaurant pour une commande de repas.");$("#restaurant-name").focus();return false;}
+  }
+  if(activeStep===1){
+   const target=$("#service-type").value==="passenger_transport"?"pickup":"delivery";
+   if(!customerGpsPosition||!$("#"+target+"-latitude").value||!$("#"+target+"-longitude").value){msg("order-message","Votre position GPS est obligatoire. Autorisez la localisation puis réessayez.");requestCustomerLocation(false);return false;}
+   if($("#service-type").value==="passenger_transport"&&(!$("#delivery-latitude").value||!$("#delivery-longitude").value||!$("#delivery-address").value.trim())){msg("order-message","Choisissez votre destination sur la carte.");return false;}
+  }
+  return true;
+ }
+ next.addEventListener("click",()=>{if(validateStep())showStep(Math.min(2,activeStep+1));});
+ back.addEventListener("click",()=>showStep(Math.max(0,activeStep-1)));
+ showStep(0);
 }
+
 async function loadCustomerTracking(){
  const host=$("#customer-active-order-info");if(!host)return;
  const {data,error}=await db.rpc("customer_active_order");
