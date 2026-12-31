@@ -203,71 +203,127 @@ function renderOrderTimeline(status,serviceType,deliveryKind){
  });
  wrap.append(rail);return wrap;
 }
+function initClientTabs(){
+ const workspace=$("#customer-workspace");if(!workspace||workspace.querySelector(".ml-client-tabs"))return;
+ const picker=workspace.querySelector(".service-picker"),booking=workspace.querySelector(".booking-panel"),grid=workspace.querySelector(".client-work-grid");
+ const orders=workspace.querySelector(".orders-panel"),tracking=workspace.querySelector(".mini-map-info");
+ const top=workspace.querySelector(".dashboard-top");
+ const content=document.createElement("div");content.className="ml-client-tab-content";
+ const servicePanel=document.createElement("section");servicePanel.className="ml-client-tab-panel";servicePanel.dataset.clientPanel="services";
+ const ordersPanel=document.createElement("section");ordersPanel.className="ml-client-tab-panel";ordersPanel.dataset.clientPanel="orders";
+ const trackingPanel=document.createElement("section");trackingPanel.className="ml-client-tab-panel";trackingPanel.dataset.clientPanel="tracking";
+ if(picker)servicePanel.append(picker);
+ if(booking)servicePanel.append(booking);
+ if(orders)ordersPanel.append(orders);
+ if(tracking)trackingPanel.append(tracking);
+ content.append(servicePanel,ordersPanel,trackingPanel);
+ if(grid)grid.remove();
+ if(top)top.after(content);else workspace.prepend(content);
+ const nav=document.createElement("nav");nav.className="ml-client-tabs";nav.setAttribute("aria-label","Navigation espace client");
+ const tabs=[["services","＋","Choisir service"],["orders","▤","Mes commandes"],["tracking","◎","Suivi commande"]];
+ tabs.forEach(([key,icon,label])=>{
+  const button=document.createElement("button");button.type="button";button.className="ml-client-tab";button.dataset.clientTab=key;
+  button.innerHTML="<span>"+icon+"</span><small>"+label+"</small>";
+  button.addEventListener("click",()=>activate(key));nav.append(button);
+ });
+ workspace.append(nav);
+ function activate(key){
+  workspace.querySelectorAll("[data-client-panel]").forEach(p=>p.hidden=p.dataset.clientPanel!==key);
+  nav.querySelectorAll("[data-client-tab]").forEach(b=>{const active=b.dataset.clientTab===key;b.classList.toggle("is-active",active);b.setAttribute("aria-current",active?"page":"false");});
+  if(key==="orders")loadCustomerOrders();
+  if(key==="tracking")loadCustomerTracking();
+  workspace.dataset.activeTab=key;
+ }
+ const initial=document.body.classList.contains("client-booking-page")?"services":"services";
+ activate(initial);
+}
 function enhanceOrderForm(){
  const form=$("#order-form");if(!form||form.querySelector(".ml-booking-flow"))return;
  form.noValidate=true;
- const intro=document.createElement("div");intro.className="ml-form-intro";intro.innerHTML='<span class="ml-form-icon">⌖</span><div><b>Réservez votre service en quelques étapes</b><small>Une demande simple, un suivi clair, sans frais cachés.</small></div>';
  const flow=document.createElement("div");flow.className="ml-booking-flow";
  const bar=document.createElement("div");bar.className="ml-booking-progress";bar.setAttribute("aria-label","Étapes de réservation");
- const steps=[["01","Service"],["02","Lieux"],["03","Confirmation"]];
- const panels=steps.map((s,i)=>{
-  const panel=document.createElement("section");panel.className="ml-booking-panel";panel.dataset.step=String(i+1);
-  const head=document.createElement("div");head.className="ml-booking-step-heading";head.innerHTML='<span>'+s[0]+'</span><div><b>'+["Quel service souhaitez-vous ?","Où se déroule le service ?","Quand souhaitez-vous le service ?"][i]+'</b><small>'+["Choisissez une catégorie et donnez les détails utiles.","Votre position GPS est nécessaire pour envoyer la demande.","Vérifiez les informations avant de confirmer."][i]+'</small></div>';
-  panel.append(head);flow.append(panel);return panel;
+ const definitions=[
+  {key:"service",label:"Service",title:"Quel service souhaitez-vous ?",note:"Choisissez le service à réserver.",nodes:[".service-select-label"]},
+  {key:"kind",label:"Type",title:"Quel type de demande ?",note:"Précisez ce que vous souhaitez faire.",nodes:["#delivery-kind-wrap"],when:()=>$("#service-type").value==="delivery"},
+  {key:"restaurant",label:"Retrait",title:"Où souhaitez-vous commander ?",note:"Indiquez le restaurant concerné.",nodes:["#restaurant-fields"],when:()=>$("#service-type").value==="delivery"&&$("#delivery-kind").value==="food"},
+  {key:"details",label:"Détails",title:"Que faut-il faire ?",note:"Décrivez simplement votre demande.",nodes:["#request-description-label"]},
+  {key:"location",label:"Position",title:"Où êtes-vous ?",note:"Votre position GPS réelle est nécessaire pour transmettre la demande.",nodes:[".route-fields",".customer-gps-card"]},
+  {key:"time",label:"Horaire",title:"Quand souhaitez-vous le service ?",note:"Choisissez maintenant ou programmez votre demande.",nodes:[".schedule-row",".asap-check"]},
+  {key:"review",label:"Envoi",title:"Vérifiez votre demande",note:"Tout est prêt ? Envoyez votre demande.",nodes:[]}
+ ];
+ const panels=definitions.map((step,i)=>{
+  const panel=document.createElement("section");panel.className="ml-booking-panel";panel.dataset.step=step.key;
+  const head=document.createElement("div");head.className="ml-booking-step-heading";
+  const number=document.createElement("span");number.textContent=String(i+1).padStart(2,"0");
+  const copy=document.createElement("div"),title=document.createElement("b"),note=document.createElement("small");
+  title.textContent=step.title;note.textContent=step.note;copy.append(title,note);head.append(number,copy);panel.append(head);
+  step.nodes.forEach(selector=>{const node=form.querySelector(selector);if(node)panel.append(node);});
+  flow.append(panel);return panel;
  });
- const service=form.querySelector(".service-select-label"),kind=form.querySelector("#delivery-kind-wrap"),restaurant=form.querySelector("#restaurant-fields"),description=form.querySelector("#request-description-label"),route=form.querySelector(".route-fields"),gps=form.querySelector(".customer-gps-card"),schedule=form.querySelector(".schedule-row"),asap=form.querySelector(".asap-check"),submit=form.querySelector(".submit-order"),message=form.querySelector("#order-message");
- [service,kind,restaurant,description].forEach(n=>n&&panels[0].append(n));
- [route,gps].forEach(n=>n&&panels[1].append(n));
- [schedule,asap].forEach(n=>n&&panels[2].append(n));
- form.insertBefore(intro,form.firstChild);form.insertBefore(flow,intro.nextSibling);
+ const submit=form.querySelector(".submit-order"),message=form.querySelector("#order-message");
  const nav=document.createElement("div");nav.className="ml-booking-nav";
  const back=document.createElement("button");back.type="button";back.className="btn secondary ml-booking-back";back.textContent="Retour";
- const next=document.createElement("button");next.type="button";next.className="btn ml-booking-next";next.textContent="متابعة ←";
- nav.append(back,next);form.insertBefore(nav,submit);
- const dots=steps.map((s,i)=>{const d=document.createElement("button");d.type="button";d.className="ml-booking-progress-step";d.innerHTML='<span>'+s[0]+'</span><b>'+s[1]+'</b>';d.addEventListener("click",()=>{if(i<activeStep)showStep(i);});bar.append(d);return d;});
- form.insertBefore(bar,flow);
- let activeStep=0;
- function showStep(index){
-  activeStep=index;bar.style.setProperty("--step-progress",(index/2*100)+"%");
-  panels.forEach((p,i)=>p.hidden=i!==index);
-  dots.forEach((d,i)=>{d.classList.toggle("is-current",i===index);d.classList.toggle("is-done",i<index);d.disabled=i>index;});
-  back.hidden=index===0;next.hidden=index===2;submit.hidden=index!==2;
-  next.textContent=index===1?"Vérifier les lieux →":"Continuer →";
-  nav.classList.toggle("is-final",index===2);
+ const next=document.createElement("button");next.type="button";next.className="btn ml-booking-next";next.textContent="Continuer →";
+ nav.append(back,next);
+ form.insertBefore(bar,form.firstChild);form.insertBefore(flow,bar.nextSibling);
+ if(submit)panels[6].append(submit);
+ if(message)panels[6].append(message);
+ form.append(nav);
+ let activeKey="service";
+ function visibleSteps(){return definitions.filter(s=>!s.when||s.when());}
+ function render(){
+  const visible=visibleSteps();let idx=visible.findIndex(s=>s.key===activeKey);
+  if(idx<0){activeKey=visible[0].key;idx=0;}
+  panels.forEach((p,i)=>p.hidden=definitions[i].key!==activeKey);
+  bar.replaceChildren();
+  visible.forEach((step,i)=>{
+   const button=document.createElement("button");button.type="button";button.className="ml-booking-progress-step";
+   button.innerHTML="<span>"+String(i+1).padStart(2,"0")+"</span><b>"+step.label+"</b>";
+   button.classList.toggle("is-current",step.key===activeKey);
+   button.classList.toggle("is-done",i<idx);
+   button.disabled=i>=idx;
+   if(i<idx)button.addEventListener("click",()=>{activeKey=step.key;render();});
+   bar.append(button);
+  });
+  bar.style.setProperty("--step-progress",(visible.length>1?idx/(visible.length-1)*100:0)+"%");
+  back.hidden=idx===0;next.hidden=stepIsLast(visible,idx);submit.hidden=!stepIsLast(visible,idx);
+  next.textContent=idx===visible.length-2?"Vérifier ma demande →":"Continuer →";
+  nav.classList.toggle("is-final",stepIsLast(visible,idx));
   if(message)message.textContent="";
-  
-  if(index===2){
-   const summary=form.querySelector(".ml-booking-summary");
-   if(summary)summary.remove();
-   const box=document.createElement("div");box.className="ml-booking-summary";
-   const serviceName=$("#service-type")?.selectedOptions[0]?.textContent||"Service";
-   const destination=$("#delivery-address")?.value||"Position GPS";
-   const pickup=$("#pickup-address")?.value;
-   box.innerHTML='<b>Récapitulatif</b><span></span><span></span>';
-   box.children[1].textContent="Service : "+serviceName;
-   box.children[2].textContent="Destination : "+destination+(pickup?" · Retrait : "+pickup:"");
-   panels[2].insertBefore(box,panels[2].querySelector(".schedule-row"));
-  }
+  if(activeKey==="review")renderSummary();
  }
- function validateStep(){
-  if(activeStep===0){
-   const serviceValue=$("#service-type").value;
-   const descriptionValue=$("#request-description").value.trim();
-   if(!serviceValue||descriptionValue.length<3){msg("order-message","Choisissez un service et ajoutez une courte description.");$("#request-description").focus();return false;}
-   if(serviceValue==="delivery"&&$("#delivery-kind").value==="food"&&!$("#restaurant-name").value.trim()){msg("order-message","Indiquez le nom du restaurant pour une commande de repas.");$("#restaurant-name").focus();return false;}
-  }
-  if(activeStep===1){
-   const target=$("#service-type").value==="passenger_transport"?"pickup":"delivery";
-   if(!customerGpsPosition||!$("#"+target+"-latitude").value||!$("#"+target+"-longitude").value){msg("order-message","Votre position GPS précise est obligatoire. Appuyez sur « Actualiser ma position » puis réessayez.");requestCustomerLocation(false);return false;}
-   if($("#service-type").value==="passenger_transport"&&!$("#delivery-address").value.trim()){msg("order-message","Saisissez l’adresse de destination du trajet.");$("#delivery-address").focus();return false;}
+ function stepIsLast(visible,idx){return idx===visible.length-1;}
+ function renderSummary(){
+  let box=panels[6].querySelector(".ml-booking-summary");if(box)box.remove();
+  box=document.createElement("div");box.className="ml-booking-summary";
+  const service=$("#service-type")?.selectedOptions[0]?.textContent||"Service";
+  const kind=$("#delivery-kind")?.selectedOptions[0]?.textContent||"";
+  const description=$("#request-description")?.value.trim()||"";
+  const locationText=$("#service-type").value==="passenger_transport"?$("#pickup-address").value:($("#delivery-address").value||"Position GPS");
+  const rows=[["Service",service],["Type",kind],["Description",description],["Position GPS",locationText],["Retrait",$("#pickup-address").value||"À convenir si nécessaire"]];
+  const title=document.createElement("b");title.textContent="Récapitulatif";box.append(title);
+  rows.filter(x=>x[1]).forEach(([label,value])=>{const row=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+" : ";row.append(strong,document.createTextNode(value));box.append(row);});
+  panels[6].insertBefore(box,submit||message);
+ }
+ function validateCurrent(){
+  const service=$("#service-type").value;
+  if(activeKey==="service"&&!service){msg("order-message","Choisissez un service.");return false;}
+  if(activeKey==="kind"&&!$("#delivery-kind").value){msg("order-message","Choisissez le type de demande.");return false;}
+  if(activeKey==="restaurant"&&!$("#restaurant-name").value.trim()){msg("order-message","Indiquez le nom du restaurant.");$("#restaurant-name").focus();return false;}
+  if(activeKey==="details"&&$("#request-description").value.trim().length<3){msg("order-message","Ajoutez quelques détails sur votre demande.");$("#request-description").focus();return false;}
+  if(activeKey==="location"){
+   const target=service==="passenger_transport"?"pickup":"delivery";
+   if(!customerGpsPosition||!$("#"+target+"-latitude").value||!$("#"+target+"-longitude").value){msg("order-message","Votre position GPS précise est obligatoire. Actualisez votre position puis réessayez.");requestCustomerLocation(false);return false;}
+   if(service==="passenger_transport"&&!$("#delivery-address").value.trim()){msg("order-message","Saisissez votre destination.");$("#delivery-address").focus();return false;}
   }
   return true;
  }
- next.addEventListener("click",()=>{if(validateStep())showStep(Math.min(2,activeStep+1));});
- back.addEventListener("click",()=>showStep(Math.max(0,activeStep-1)));
- showStep(0);
+ next.addEventListener("click",()=>{if(!validateCurrent())return;const visible=visibleSteps(),idx=visible.findIndex(s=>s.key===activeKey);activeKey=visible[Math.min(idx+1,visible.length-1)].key;render();});
+ back.addEventListener("click",()=>{const visible=visibleSteps(),idx=visible.findIndex(s=>s.key===activeKey);activeKey=visible[Math.max(0,idx-1)].key;render();});
+ $("#service-type")?.addEventListener("change",()=>{activeKey="service";render();});
+ $("#delivery-kind")?.addEventListener("change",()=>{if(activeKey==="restaurant"&&!visibleSteps().some(s=>s.key==="restaurant"))activeKey="details";render();});
+ render();
 }
-
 async function loadCustomerTracking(){
  const host=$("#customer-active-order-info");if(!host)return;
  const {data,error}=await db.rpc("customer_active_order");
