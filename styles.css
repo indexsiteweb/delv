@@ -477,3 +477,10 @@ body:not(.home-page) footer .brand{color:#fff}
 .active-mission #provider-active-order{display:grid;gap:8px;font-size:11px;line-height:1.5}
 .active-mission #provider-active-order strong{font:800 13px Manrope;color:#211d5c}
 .available-missions{padding-top:5px}
+
+/* Booking flow: visible service-specific fields and clear map selection */
+.app-client .conditional-fields,.app-client #delivery-kind-wrap{padding:12px;border:1px solid #eceaf5;border-radius:10px;background:#fbfaff}
+.app-client .field-hint{margin:5px 0 0;color:#85869a;font-size:10px;line-height:1.5}
+.app-client .map-picker-actions .active-pick{background:#201b68!important;color:#fff!important;border-color:#201b68!important}
+.app-client #delivery-kind-wrap select{width:100%;min-height:44px;border:1px solid #e1e2ed;border-radius:8px;padding:10px 12px;background:#fff;color:#242344;font-size:14px}
+.app-client .route-fields label>span:nth-child(2){display:inline-block;margin-bottom:6px}
