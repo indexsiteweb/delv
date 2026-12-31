@@ -6,7 +6,7 @@ const page=location.pathname.includes("partenaire")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
 let startBookingFlow=null,selectedPublicService=null,selectedPublicKind=null,customerGpsPosition=null,activeProfile=null,providerMap=null,providerMarker=null,providerAccuracyCircle=null,watchId=null,lastPositionWrite=0,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastProviderActiveId=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null;
-function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
+function msg(id,v){const n=document.getElementById(id);if(n&&!(id==="order-message"&&n.closest(".ml-booking-panel")?.hidden)){n.textContent=v;return;}if(id==="order-message"){const visible=document.querySelector(".ml-booking-panel:not([hidden]) .ml-booking-step-message");if(visible)visible.textContent=v;}}
 function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",awaiting_customer_confirmation:"En attente de confirmation du client",delivered:type==="passenger_transport"?"Réception confirmée":type==="goods_transport"?"Réception confirmée":kind==="food"?"Repas reçu":kind==="parcel"?"Colis reçu":"Livraison confirmée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
 function orderTypeLabel(o){return serviceLabel(o.service_type,o.delivery_kind);}
@@ -18,8 +18,6 @@ function updateCustomerLocationStatus(text,ok=false){
  const node=$("#customer-location-status");
  if(node){node.textContent=text;node.classList.toggle("is-ready",ok);node.classList.toggle("is-error",!ok);}
  const submit=$("#order-form .submit-order");if(submit)submit.disabled=!ok;
- const next=$("#order-form .ml-booking-next");
- if(next&&document.querySelector(".ml-booking-panel[data-step='2']")?.hidden===false)next.disabled=!ok;
 }
 function applyCustomerGpsToService(){
  if(!customerGpsPosition)return;
@@ -212,6 +210,7 @@ function enhanceOrderForm(){
   const copy=document.createElement("div"),title=document.createElement("b"),note=document.createElement("small");
   title.textContent=step.title;note.textContent=step.note;copy.append(title,note);head.append(number,copy);panel.append(head);
   step.nodes.forEach(selector=>{const node=form.querySelector(selector);if(node)panel.append(node);});
+  if(i!==6){const stepMessage=document.createElement("p");stepMessage.className="ml-booking-step-message";panel.append(stepMessage);}
   flow.append(panel);return panel;
  });
  const submit=form.querySelector(".submit-order"),message=form.querySelector("#order-message");
@@ -248,6 +247,7 @@ function enhanceOrderForm(){
   next.textContent=idx===visible.length-2?"Vérifier ma demande →":"Continuer →";
   nav.classList.toggle("is-final",stepIsLast(visible,idx));
   if(message)message.textContent="";
+  panels.forEach(panel=>{const stepMessage=panel.querySelector(".ml-booking-step-message");if(stepMessage)stepMessage.textContent="";});
   if(activeKey==="review")renderSummary();
  }
  function stepIsLast(visible,idx){return idx===visible.length-1;}
