@@ -208,8 +208,8 @@ function initClientTabs(){
  const picker=workspace.querySelector(".service-picker"),booking=workspace.querySelector(".booking-panel"),grid=workspace.querySelector(".client-work-grid");
  const orders=workspace.querySelector(".orders-panel"),tracking=workspace.querySelector(".mini-map-info");
  const top=workspace.querySelector(".dashboard-top");
- if(top)top.hidden=true;
- const intro=document.createElement("div");intro.className="ml-service-intro";intro.innerHTML="<span>✦</span><div><h2>Choisissez votre service</h2><p>Appuyez sur l’une des trois cartes ci-dessous pour commencer votre demande, une étape à la fois.</p></div>";
+ if(top){top.hidden=false;top.classList.add("ml-client-welcome");}
+ const intro=document.createElement("div");intro.className="ml-service-intro";intro.innerHTML="<div class=\"ml-service-intro-copy\"><span class=\"ml-section-kicker\">NOS SERVICES</span><h2>Que souhaitez-vous faire aujourd’hui ?</h2><p>Choisissez une catégorie pour commencer. Nous vous guiderons simplement, étape par étape.</p></div><span class=\"ml-service-count\">03 SERVICES</span>";
  const content=document.createElement("div");content.className="ml-client-tab-content";
  const servicePanel=document.createElement("section");servicePanel.className="ml-client-tab-panel";servicePanel.dataset.clientPanel="services";
  const ordersPanel=document.createElement("section");ordersPanel.className="ml-client-tab-panel";ordersPanel.dataset.clientPanel="orders";
@@ -223,7 +223,7 @@ function initClientTabs(){
  if(grid)grid.remove();
  if(top)top.after(content);else workspace.prepend(content);
  const nav=document.createElement("nav");nav.className="ml-client-tabs";nav.setAttribute("aria-label","Navigation espace client");
- const tabs=[["services","＋","Choisir service"],["orders","▤","Mes commandes"],["tracking","◎","Suivi en cours"]];
+ const tabs=[["services","⌂","Services"],["orders","▤","Mes commandes"],["tracking","◎","Suivi en cours"]];
  tabs.forEach(([key,icon,label])=>{
   const button=document.createElement("button");button.type="button";button.className="ml-client-tab";button.dataset.clientTab=key;
   button.innerHTML="<span>"+icon+"</span><small>"+label+"</small>";
