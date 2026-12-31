@@ -123,10 +123,10 @@ async function testFiveKmRoute(){
  if(!providerMap)return;
  const origin=providerMarker?.getLatLng();
  if(!origin){msg("location-message","Activez « En ligne » et attendez que votre position GPS apparaisse avant le test.");return;}
- const lat=origin.lat+5/111.32,lng=origin.lng,target=L.latLng(lat,lng);
+ const lat=origin.lat,lng=origin.lng+5/(111.32*Math.cos(origin.lat*Math.PI/180)),target=L.latLng(lat,lng);
  if(testCustomerMarker)providerMap.removeLayer(testCustomerMarker);
  if(testRouteLine)providerMap.removeLayer(testRouteLine);
- testCustomerMarker=L.marker(target).bindPopup("Client fictif · environ 5 km").addTo(providerMap);
+ testCustomerMarker=L.marker(target,{icon:L.divIcon({className:"test-client-marker",html:'<span style="display:block;width:20px;height:20px;border:3px solid #fff;border-radius:50%;background:#16a34a;box-shadow:0 1px 7px #333"></span>',iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip("Client test · 5 km",{permanent:true,direction:"top"}).addTo(providerMap);
  msg("location-message","Test : calcul du trajet vers un client fictif situé à environ 5 km…");
  try{
   const url="https://router.project-osrm.org/route/v1/driving/"+origin.lng+","+origin.lat+";"+lng+","+lat+"?overview=full&geometries=geojson&steps=false";
@@ -149,9 +149,9 @@ async function saveProviderPosition(pos){
  const {data:{user}}=await db.auth.getUser();if(!user)return;
  const {error}=await db.from("provider_locations").upsert({provider_user_id:user.id,latitude,longitude,accuracy_m:accuracy,updated_at:new Date().toISOString()},{onConflict:"provider_user_id"});
  if(error){msg("location-message","Impossible d’actualiser votre position. Vérifiez les autorisations.");return;}
- initProviderMap();if(providerMarker)providerMarker.setLatLng([latitude,longitude]);else providerMarker=L.marker([latitude,longitude]).addTo(providerMap);
- providerMap.setView([latitude,longitude],16);
- msg("location-message","GPS précis : ±"+Math.round(accuracy)+" m. Position actualisée.");
+ initProviderMap();if(providerMarker){providerMarker.setLatLng([latitude,longitude]);}else{providerMarker=L.marker([latitude,longitude]).addTo(providerMap);providerMap.setView([latitude,longitude],16);}
+ // Ne pas recentrer la carte à chaque lecture GPS : cela masquait le point test et empêchait le suivi manuel.
+ if(!testCustomerMarker)msg("location-message","GPS précis : ±"+Math.round(accuracy)+" m. Position actualisée.");
 }
 function startLocationWatch(){
  if(!navigator.geolocation){msg("location-message","La géolocalisation n’est pas disponible sur cet appareil.");return;}
