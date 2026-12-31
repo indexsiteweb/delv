@@ -585,3 +585,55 @@ body{font-family:'DM Sans',sans-serif!important;background:var(--ml-paper)!impor
 .message,.muted-copy,.field-hint{color:var(--ml-muted)!important;font-size:11px!important;line-height:1.65!important}.customer-location-status{background:#fff8e8!important;border-radius:10px!important;padding:10px!important;color:#80601d!important;font-size:11px!important}
 @media(max-width:800px){.ml-topbar{height:66px;padding:0 17px}.ml-topbar nav{display:none}.ml-top-cta{font-size:10px;padding:11px}.ml-logo{font-size:12px}.ml-logo-mark{width:34px;height:34px}.ml-hero{grid-template-columns:1fr;padding:48px 21px 34px;gap:35px}.ml-hero h1{font-size:38px}.ml-hero-content>p{font-size:13px}.ml-hero-art{width:100%}.ml-map-card{height:270px;max-width:390px}.ml-services,.ml-how{padding:48px 18px}.ml-section-head{align-items:flex-start;gap:12px;flex-direction:column}.ml-section-head h2,.ml-how h2{font-size:27px}.ml-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ml-service-card{min-height:155px;padding:15px}.ml-service-text b{font-size:12px}.ml-how{grid-template-columns:1fr;gap:25px}.ml-partner{margin:35px 16px;padding:25px 21px;align-items:flex-start;flex-direction:column}.ml-partner h2{font-size:23px}.ml-footer{padding:23px 18px;flex-wrap:wrap}.page-main{padding:20px 14px 36px!important}.app-welcome{padding:23px!important}.auth-columns{grid-template-columns:1fr!important}.client-work-grid,.provider-work-grid{grid-template-columns:minmax(0,1fr)!important}.service-picker{grid-template-columns:1fr!important}.service-choice{min-height:82px!important}.dashboard-top{padding:17px!important}.dashboard-top h1{font-size:20px!important}.map-canvas{height:260px!important}.tracking-map{height:210px!important}.provider-status-card{gap:12px;padding:15px!important}}
 @media(max-width:390px){.ml-hero h1{font-size:33px}.ml-service-card{padding:12px}.ml-service-icon{width:42px;height:42px}.ml-trust{gap:9px}.ml-trust span{font-size:9px}}
+
+
+/* Booking and live mission experience */
+.ml-form-intro{display:flex;align-items:center;gap:13px;padding:17px 18px;margin:0 0 20px;background:linear-gradient(110deg,#142347,#243968);border-radius:15px;color:#fff}
+.ml-form-icon{width:43px;height:43px;display:grid;place-items:center;flex:none;border-radius:13px;background:#ffffff18;color:#f2bd45;font-size:25px}
+.ml-form-intro b,.ml-form-intro small{display:block}.ml-form-intro b{font:800 13px Manrope}.ml-form-intro small{font-size:10px;color:#c3cde0;margin-top:5px;line-height:1.5}
+.ml-form-step{display:flex;align-items:center;gap:11px;margin:20px 0 10px;padding-bottom:10px;border-bottom:1px solid #edf0f5}
+.ml-form-step>span{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:10px;background:#fff2d4;color:#8b6517;font:800 11px Manrope}
+.ml-form-step b,.ml-form-step small{display:block}.ml-form-step b{font:800 13px Manrope;color:#152345}.ml-form-step small{font-size:10px;color:#8993a6;margin-top:3px}
+.order-form .service-select-label>label,.order-form #delivery-kind-wrap>label,.order-form #restaurant-fields>label,.order-form #request-description-label>label,.order-form .route-fields>label,.order-form .schedule-row>label{gap:8px}
+.order-form .map-picker{margin-top:3px;padding:17px;background:#f7f9fc;border:1px solid #e5eaf2;border-radius:16px}
+.order-form .map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.order-form .map-picker-head strong{font:800 12px Manrope;color:#152345}
+.order-form .map-picker-head span{font-size:10px;color:#9a741e;background:#fff3d7;padding:6px 9px;border-radius:20px}
+.order-form .map-picker-actions .btn{flex:1}
+.order-form .map-canvas{height:285px!important;border-radius:13px!important}
+.order-form .route-fields{gap:10px}
+.order-form .route-fields label{position:relative;background:#f8f9fc;border:1px solid #e9edf3;border-radius:12px;padding:13px 14px 13px 38px}
+.order-form .route-fields label>span:first-child{position:absolute;left:14px;top:15px}
+.order-form .route-fields input{border:0!important;background:transparent!important;padding:7px 0!important;min-height:34px!important;border-radius:0!important;border-bottom:1px solid #e4e8ef!important}
+.order-form .route-fields input:focus{outline:0!important;border-color:#d3a12e!important}
+.order-form .schedule-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.order-form .asap-check{display:flex;align-items:center;gap:9px;padding:12px 14px;background:#f7f9fc;border:1px solid #e8edf3;border-radius:11px;font-size:11px}
+.order-form .asap-check input{accent-color:#16264a;width:17px;height:17px}
+.order-form .submit-order{margin-top:8px;box-shadow:0 8px 18px #e3ad3c33}
+.ml-order-timeline{margin:16px 0;padding:15px;background:#f7f9fc;border:1px solid #e9edf4;border-radius:15px}
+.ml-timeline-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;color:#68748c;font-size:10px;font-weight:700}
+.ml-timeline-head b{color:#916a1b;background:#fff1d1;border-radius:20px;padding:6px 9px;font-size:9px}
+.ml-timeline-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.ml-timeline-step{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;position:relative}
+.ml-timeline-dot{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#e7ebf2;color:#929bad;font:800 9px Manrope;z-index:1}
+.ml-timeline-step.is-done .ml-timeline-dot{background:#e0f4eb;color:#16865f}
+.ml-timeline-step.is-current .ml-timeline-dot{background:#f2bd45;color:#172544;box-shadow:0 0 0 4px #f2bd4530}
+.ml-timeline-copy b{display:block;font-size:8px;line-height:1.35;color:#9aa3b3;font-weight:700}
+.ml-timeline-step.is-done .ml-timeline-copy b,.ml-timeline-step.is-current .ml-timeline-copy b{color:#243252}
+.ml-timeline-copy small{display:block;margin-top:5px;font-size:8px;line-height:1.4;color:#8a6a25}
+.ml-timeline-cancelled{margin:0;color:#a34d4d;font-size:11px}
+#customer-active-order-info>strong,#provider-active-order>strong{display:block;font:800 13px Manrope;color:#172544;margin:4px 0}
+#customer-active-order-info .tracking-provider{font-size:11px;color:#45516a;font-weight:700}
+#customer-active-order-info .tracking-call{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;margin:8px 0;background:#152345;color:#fff;border-radius:10px;text-decoration:none;font-size:10px;font-weight:800}
+#customer-orders>.account-card,#provider-orders>.account-card{padding:16px!important;border:1px solid #e8edf4!important;border-radius:15px!important;box-shadow:0 5px 18px #15234508!important}
+#customer-orders>.account-card>strong,#provider-orders>.account-card>strong{font:800 12px Manrope;color:#172544}
+#customer-orders>.account-card>.eyebrow,#provider-orders>.account-card>.eyebrow{display:inline-flex;padding:6px 9px;background:#fff2d4;border-radius:20px;color:#8c681e!important;letter-spacing:0;font-size:9px}
+.provider-orders-card .active-mission,.provider-orders-card .available-missions{padding:17px;background:#f8f9fc;border:1px solid #e8edf4;border-radius:15px}
+.provider-orders-card .available-missions>.eyebrow,.provider-orders-card .active-mission>.eyebrow{font-size:9px;letter-spacing:.13em}
+.provider-orders-card #provider-orders>.account-card{margin:12px 0!important}
+.provider-orders-card #provider-orders .btn{width:100%;justify-content:center;margin-top:12px}
+.provider-orders-card #provider-active-order .btn{width:100%;justify-content:center;margin-top:12px}
+.offer-map{height:155px!important;border-radius:12px!important;overflow:hidden;border:1px solid #e6ebf2;margin-top:12px}
+.offer-map-note,.offer-map-legend{font-size:9px!important;color:#7d879a!important;line-height:1.5}
+#customer-tracking-map,#provider-map{box-shadow:inset 0 0 0 1px #e8edf4}
+@media(max-width:600px){.ml-timeline-rail{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:15px}.ml-timeline-copy b{font-size:9px}.ml-timeline-copy small{font-size:8px}.order-form .map-canvas{height:250px!important}.order-form .schedule-row{grid-template-columns:1fr}.ml-form-intro{padding:14px}.ml-form-intro b{font-size:12px}}
