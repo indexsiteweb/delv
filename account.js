@@ -208,20 +208,13 @@ function initClientTabs(){
  const picker=workspace.querySelector(".service-picker"),booking=workspace.querySelector(".booking-panel"),grid=workspace.querySelector(".client-work-grid");
  const orders=workspace.querySelector(".orders-panel"),tracking=workspace.querySelector(".mini-map-info");
  const top=workspace.querySelector(".dashboard-top");
- const header=document.querySelector(".app-header");
- if(header&&!header.querySelector(".ml-client-header-account")){
-  const account=document.createElement("div");account.className="ml-client-header-account";
-  const name=document.createElement("strong");name.id="client-header-name";name.textContent="Mon compte";
-  const logout=workspace.querySelector("#logout");if(logout){logout.classList.add("ml-header-logout");account.append(name,logout);}else account.append(name);
-  header.append(account);
- }
  if(top)top.hidden=true;
- const intro=document.createElement("div");intro.className="ml-service-intro";intro.innerHTML="<span>✦</span><div><h2>Que souhaitez-vous faire ?</h2><p>Choisissez une carte pour commencer votre demande, étape par étape.</p></div>";
- if(picker)picker.before(intro);
+ const intro=document.createElement("div");intro.className="ml-service-intro";intro.innerHTML="<span>✦</span><div><h2>Choisissez votre service</h2><p>Appuyez sur l’une des trois cartes ci-dessous pour commencer votre demande, une étape à la fois.</p></div>";
  const content=document.createElement("div");content.className="ml-client-tab-content";
  const servicePanel=document.createElement("section");servicePanel.className="ml-client-tab-panel";servicePanel.dataset.clientPanel="services";
  const ordersPanel=document.createElement("section");ordersPanel.className="ml-client-tab-panel";ordersPanel.dataset.clientPanel="orders";
  const trackingPanel=document.createElement("section");trackingPanel.className="ml-client-tab-panel";trackingPanel.dataset.clientPanel="tracking";
+ servicePanel.append(intro);
  if(picker)servicePanel.append(picker);
  if(booking)servicePanel.append(booking);
  if(orders)ordersPanel.append(orders);
