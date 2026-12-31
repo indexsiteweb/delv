@@ -434,7 +434,7 @@ function startRefresh(){
 }
 
 function show(p){
- activeProfile=p;startRealtime();if(page==="customer"){$("#client-public-home").hidden=true;}$("#auth-card").hidden=true;$("#"+(page==="customer"?"customer-workspace":"provider-workspace")).hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;
+ activeProfile=p;startRealtime();const workspace=$("#"+(page==="customer"?"customer-workspace":"provider-workspace"));if(!workspace){location.href=page==="customer"?"./client.html":"./partenaire.html";return;}if($("#client-public-home"))$("#client-public-home").hidden=true;if($("#auth-card"))$("#auth-card").hidden=true;workspace.hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;
  if(page==="provider"){const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";$("#online-toggle").disabled=!ok;$("#online-toggle").checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
  else{if(selectedPublicService){const service=$("#service-type");if(service){service.value=selectedPublicService;service.dispatchEvent(new Event("change"));}if(selectedPublicKind&&$("#delivery-kind")){$("#delivery-kind").value=selectedPublicKind;$("#delivery-kind").dispatchEvent(new Event("change"));}setTimeout(()=>$("#order-form")?.scrollIntoView({behavior:"smooth",block:"start"}),250);}initCustomerMap();requestCustomerLocation(true);loadCustomerOrders();loadCustomerTracking();initCustomerTrackingMap();}
  startRefresh();
@@ -476,7 +476,7 @@ async function load(){const {data,error}=await db.from(table).select("*").maybeS
 async function signup(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-signup-message";msg(id,"Création du compte…");const meta={account_type:page,full_name:String(f.get("full_name")).trim(),phone:String(f.get("phone")).trim()};if(page==="provider"){meta.vehicle_type=f.get("vehicle_type");meta.service_types=f.getAll("service_types");if(!meta.service_types.length){msg(id,"Choisissez au moins un service.");return;}}const {data,error}=await db.auth.signUp({email:String(f.get("email")).trim(),password:String(f.get("password")),options:{data:meta,emailRedirectTo:location.origin+location.pathname}});if(error){msg(id,"Inscription impossible : "+error.message);return;}if(!data.session){msg(id,"Compte créé. Confirmez votre adresse email, puis connectez-vous.");e.currentTarget.reset();return;}await load();msg(id,"Compte créé avec succès.");}
 async function login(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-login-message";msg(id,"Connexion…");const {error}=await db.auth.signInWithPassword({email:String(f.get("email")).trim(),password:String(f.get("password"))});if(error){msg(id,"Connexion impossible. Vérifiez vos identifiants.");return;}const {data,error:pe}=await db.from(table).select("*").maybeSingle();if(pe||!data){await db.auth.signOut();msg(id,"Ce compte n’appartient pas à cet espace. Utilisez le bon type de connexion.");return;}show(data);}
 $("#"+page+"-signup-form")?.addEventListener("submit",signup);$("#"+page+"-login-form")?.addEventListener("submit",login);
-if(page==="customer"){
+if(page==="customer"&&$("#order-form")){
  const publicHome=$("#client-public-home"),authCard=$("#auth-card");
  document.querySelectorAll("[data-public-service]").forEach(button=>button.addEventListener("click",()=>{
   selectedPublicService=button.dataset.publicService;
@@ -513,8 +513,8 @@ if(page==="customer"){
  setService("delivery");setDeliveryKind();
 }
 $("#logout")?.addEventListener("click",async()=>{stopLocationWatch();if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();location.reload();});
-if(page==="provider")$("#online-toggle").addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();loadProviderActiveOrder();}});
-if(page==="customer")$("#order-form").addEventListener("submit",async e=>{
+if(page==="provider")$("#online-toggle")?.addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();loadProviderActiveOrder();}});
+if(page==="customer")$("#order-form")?.addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget),asap=f.get("is_asap")==="on",service=f.get("service_type"),kind=f.get("delivery_kind"),restaurantName=String(f.get("restaurant_name")||"").trim();
  const gpsTarget=service==="passenger_transport"?"pickup":"delivery";
  if(!customerGpsPosition||!f.get(gpsTarget+"_latitude")||!f.get(gpsTarget+"_longitude")){
