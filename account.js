@@ -228,7 +228,7 @@ function enhanceOrderForm(){
  form.insertBefore(bar,flow);
  let activeStep=0;
  function showStep(index){
-  activeStep=index;
+  activeStep=index;bar.style.setProperty("--step-progress",(index/2*100)+"%");
   panels.forEach((p,i)=>p.hidden=i!==index);
   dots.forEach((d,i)=>{d.classList.toggle("is-current",i===index);d.classList.toggle("is-done",i<index);d.disabled=i>index;});
   back.hidden=index===0;next.hidden=index===2;submit.hidden=index!==2;
