@@ -287,3 +287,43 @@ body:not(.home-page) footer .brand{color:#fff}
 .home-page .reference-service-card h3{font-size:9px}
 .home-page .reference-service-card p{font-size:7px}
 }
+
+
+/* Final visual polish: restrained indigo, warm gold, concise copy and simple controls */
+:root{
+ --brand-navy:#201b68;
+ --brand-navy-deep:#19183f;
+ --brand-gold:#f4c957;
+ --brand-gold-deep:#e9b83f;
+ --paper:#f5f6fa;
+}
+.home-page{background:#f5f6fa}
+.home-page .reference-header{background:#fff;border-bottom:1px solid #e9eaf0}
+.home-page .reference-brand-mark{border-radius:7px}
+.home-page .reference-login,
+.home-page .reference-booking-button,
+.home-page .reference-partner-strip>a{
+ border-radius:6px;
+ box-shadow:none;
+ font-weight:700;
+ letter-spacing:0;
+ transition:background .15s ease,color .15s ease;
+}
+.home-page .reference-login{border:1px solid #201b68;padding:8px 14px;background:transparent}
+.home-page .reference-booking-button{background:#f4c957;color:#19183f;padding:10px 14px}
+.home-page .reference-partner-strip>a{background:#f4c957;color:#19183f;padding:10px 14px}
+.home-page .reference-login:hover{background:#201b68;color:#fff}
+.home-page .reference-booking-button:hover,
+.home-page .reference-partner-strip>a:hover{background:#e9b83f}
+.home-page .reference-booking{border-radius:12px;box-shadow:0 5px 18px #11143a0b}
+.home-page .reference-service-card{border-radius:10px;box-shadow:none}
+.home-page .service-gold{background:#f4c957}
+.home-page .service-navy{background:#19183f}
+.home-page .reference-partner-strip{background:#19183f}
+.home-page .reference-footer{background:#fff}
+.home-page .reference-hero{background:#201b68}
+@media(max-width:600px){
+ .home-page .reference-login{padding:7px 9px}
+ .home-page .reference-booking-button,.home-page .reference-partner-strip>a{padding:8px 10px;font-size:8px}
+ .home-page .reference-service-card{box-shadow:none}
+}
