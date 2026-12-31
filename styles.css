@@ -231,3 +231,59 @@ body:not(.home-page) footer .brand{color:#fff}
  .home-page .reference-partner-strip{margin:0 -15px;padding:20px 18px}
  .home-page .reference-footer{padding:18px 16px;gap:10px}
 }
+
+/* Compact phone layout matching the approved reference composition */
+@media(max-width:600px){
+.home-page .reference-header{height:54px;padding:0 12px;gap:7px}
+.home-page .reference-brand{font-size:10px;gap:5px}
+.home-page .reference-brand-mark{width:27px;height:27px;font-size:14px}
+.home-page .reference-nav{gap:8px}.home-page .reference-nav a{font-size:8px}
+.home-page .reference-nav a:nth-child(2){display:inline}
+.home-page .reference-login{font-size:8px;padding:7px 9px}
+.home-page .reference-main{padding:0 12px 20px}
+.home-page .reference-hero{margin:0 -12px;padding:23px 12px 22px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:10px;min-height:0}
+.home-page .reference-hero-copy{grid-column:2;grid-row:1;min-width:0}
+.home-page .reference-booking{grid-column:1;grid-row:1;min-width:0;width:100%;max-width:none;padding:12px;border-radius:12px}
+.home-page .reference-kicker{font-size:7px;letter-spacing:.08em;margin-bottom:7px}
+.home-page .reference-hero h1{font-size:clamp(19px,5.3vw,25px);line-height:1.14;letter-spacing:-.04em;margin-bottom:8px}
+.home-page .reference-hero-copy>p:not(.reference-kicker){font-size:9px;line-height:1.55}
+.home-page .reference-route{height:20px;margin:10px 0 0}
+.home-page .reference-route:before{top:9px;height:3px;background-size:9px 3px}
+.home-page .reference-route span,.home-page .reference-route b{width:9px;height:9px}
+.home-page .reference-booking .reference-card-kicker{font-size:7px;margin-bottom:5px}
+.home-page .reference-booking h2{font-size:13px;line-height:1.2;margin-bottom:5px}
+.home-page .reference-booking>p:not(.reference-card-kicker){font-size:8px;line-height:1.45;margin-bottom:7px}
+.home-page .reference-input{padding:6px 7px;margin:5px 0;border-radius:7px;gap:3px}
+.home-page .reference-input small{font-size:7px}.home-page .reference-input strong{font-size:8px}
+.home-page .reference-booking-button{font-size:8px;padding:8px 5px;margin-top:6px;border-radius:7px;text-align:center}
+.home-page .reference-services{padding:23px 0 24px}
+.home-page .reference-section-heading{display:flex;align-items:end;gap:8px;margin-bottom:11px}
+.home-page .reference-section-heading .reference-kicker{font-size:7px;margin-bottom:4px}
+.home-page .reference-section-heading h2{font-size:17px;line-height:1.2}
+.home-page .reference-section-heading>p{font-size:8px;line-height:1.4;max-width:125px;margin:0}
+.home-page .reference-service-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.home-page .reference-service-card{min-width:0;min-height:125px;padding:10px 9px;border-radius:10px}
+.home-page .reference-service-icon{width:25px;height:25px;font-size:17px;margin-bottom:9px}
+.home-page .reference-service-card h3{font-size:10px;line-height:1.35;margin:0 0 5px}
+.home-page .reference-service-card p{font-size:8px;line-height:1.45;max-width:none}
+.home-page .reference-partner-strip{margin:0 -12px;padding:16px 13px;border-radius:0;display:flex;align-items:center;gap:10px}
+.home-page .reference-partner-strip .reference-kicker{font-size:7px;margin-bottom:5px}
+.home-page .reference-partner-strip h2{font-size:13px;line-height:1.25;margin-bottom:4px}
+.home-page .reference-partner-strip>div>p:last-child{font-size:8px;line-height:1.4}
+.home-page .reference-partner-strip>a{font-size:8px;padding:9px 8px;margin:0;white-space:nowrap}
+.home-page .reference-footer{padding:14px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-page .reference-footer .reference-brand{font-size:9px}
+.home-page .reference-footer .reference-brand-mark{width:24px;height:24px;font-size:12px}
+.home-page .reference-footer>span{font-size:7px}
+.home-page .reference-footer>span:last-child{width:auto}
+}
+@media(max-width:360px){
+.home-page .reference-nav a:nth-child(2){display:none}
+.home-page .reference-hero{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:7px;padding-left:10px;padding-right:10px}
+.home-page .reference-hero h1{font-size:19px}
+.home-page .reference-booking{padding:9px}
+.home-page .reference-section-heading>p{display:none}
+.home-page .reference-service-card{padding:8px 7px}
+.home-page .reference-service-card h3{font-size:9px}
+.home-page .reference-service-card p{font-size:7px}
+}
