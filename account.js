@@ -182,35 +182,79 @@ async function drawProviderActiveRoute(order){
  const host=$("#provider-active-order");
  let statusNode=host?.querySelector(".provider-route-status");
  if(!statusNode&&host){statusNode=document.createElement("p");statusNode.className="muted-copy provider-route-status";host.append(statusNode);}
- if(statusNode)statusNode.textContent="Préparation de l’itinéraire…";
+ if(statusNode)statusNode.textContent="Localisation et calcul du trajet…";
+ const toCoord=value=>{const n=Number(value);return Number.isFinite(n)?n:null;};
  let current=providerMarker?providerMarker.getLatLng():null;
  let accuracy=null;
  if(!current){
   const {data:{user}}=await db.auth.getUser();
-  if(user){const {data}=await db.from("provider_locations").select("latitude,longitude,accuracy_m").eq("provider_user_id",user.id).maybeSingle();if(data&&Number.isFinite(Number(data.latitude))&&Number.isFinite(Number(data.longitude))){current=L.latLng(Number(data.latitude),Number(data.longitude));accuracy=data.accuracy_m;}}
+  if(user){
+   const {data}=await db.from("provider_locations").select("latitude,longitude,accuracy_m,updated_at").eq("provider_user_id",user.id).maybeSingle();
+   const lat=toCoord(data?.latitude),lng=toCoord(data?.longitude);
+   if(lat!==null&&lng!==null){
+    current=L.latLng(lat,lng);accuracy=toCoord(data?.accuracy_m);
+    if(!providerMarker)providerMarker=L.marker([lat,lng]).bindPopup("Ma position").addTo(providerMap);
+    else providerMarker.setLatLng([lat,lng]);
+   }
+  }
  }
- if(!current){if(statusNode)statusNode.textContent="Position GPS du prestataire indisponible. Activez la localisation pour afficher le trajet.";return;}
+ if(!current){
+  if(statusNode)statusNode.textContent="Votre position GPS n’est pas encore disponible. Activez En ligne et autorisez la localisation.";
+  return;
+ }
+ if(!providerMarker)providerMarker=L.marker([current.lat,current.lng]).bindPopup("Ma position").addTo(providerMap);
+ else providerMarker.setLatLng(current);
+ const pickupLat=toCoord(order.pickup_latitude),pickupLng=toCoord(order.pickup_longitude);
+ const deliveryLat=toCoord(order.delivery_latitude),deliveryLng=toCoord(order.delivery_longitude);
+ const pickupExists=pickupLat!==null&&pickupLng!==null;
+ const deliveryExists=deliveryLat!==null&&deliveryLng!==null;
  const pickupPending=!["picked_up","in_delivery","delivered"].includes(order.status);
  let target=null,targetLabel="";
- if(pickupPending&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude)){target=L.latLng(order.pickup_latitude,order.pickup_longitude);targetLabel="Point de retrait";}
- else if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude)){target=L.latLng(order.delivery_latitude,order.delivery_longitude);targetLabel="Client / destination";}
- if(!target){if(statusNode)statusNode.textContent="Coordonnées de destination manquantes. Impossible de calculer un itinéraire fiable.";return;}
+ if(pickupPending&&pickupExists){target=L.latLng(pickupLat,pickupLng);targetLabel="Point de retrait";}
+ else if(deliveryExists){target=L.latLng(deliveryLat,deliveryLng);targetLabel=order.service_type==="passenger_transport"?"Destination du passager":"Client / destination";}
+ if(deliveryExists){
+  const p=[deliveryLat,deliveryLng];
+  if(providerDeliveryMarker)providerDeliveryMarker.setLatLng(p);
+  else providerDeliveryMarker=L.marker(p).bindPopup("Client / destination").addTo(providerMap);
+ }else if(providerDeliveryMarker){providerDeliveryMarker.remove();providerDeliveryMarker=null;}
+ if(pickupExists){
+  const p=[pickupLat,pickupLng];
+  if(providerPickupMarker)providerPickupMarker.setLatLng(p);
+  else providerPickupMarker=L.circleMarker(p,{radius:8,color:"#16865f",weight:3,fillColor:"#35b88b",fillOpacity:1}).bindPopup("Point de retrait").addTo(providerMap);
+ }else if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}
+ if(!target){
+  if(statusNode)statusNode.textContent="Les coordonnées de la destination ne sont pas disponibles. Contactez le client pour les confirmer.";
+  const visible=[providerMarker,providerDeliveryMarker,providerPickupMarker].filter(Boolean);
+  if(visible.length)providerMap.fitBounds(L.featureGroup(visible).getBounds().pad(.2));
+  return;
+ }
  const coords=[current.lng+","+current.lat,target.lng+","+target.lat].join(";");
  const mapsUrl="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(current.lat+","+current.lng)+"&destination="+encodeURIComponent(target.lat+","+target.lng)+"&travelmode=driving";
  let nav=$("#provider-google-navigation");
  if(!nav&&host){nav=document.createElement("a");nav.id="provider-google-navigation";nav.className="btn secondary";nav.target="_blank";nav.rel="noopener noreferrer";nav.textContent="Naviguer avec Google Maps";host.append(nav);}
  if(nav)nav.href=mapsUrl;
  const geometryKey=order.id+":"+order.status+":"+coords;
- if(providerRouteLine&&providerRouteLine._geometryKey===geometryKey){if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" affiché sur la carte.";return;}
+ if(providerRouteLine&&providerRouteLine._geometryKey===geometryKey){
+  if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" affiché sur la carte.";
+  return;
+ }
  try{
   const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");
-  if(!r.ok)throw new Error("routing unavailable");const d=await r.json();if(!d.routes?.[0])throw new Error("no route");
+  if(!r.ok)throw new Error("routing unavailable");
+  const d=await r.json();if(!d.routes?.[0])throw new Error("no route");
   if(providerRouteLine)providerRouteLine.remove();
-  providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:.95}}).addTo(providerMap);providerRouteLine._geometryKey=geometryKey;
-  providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[30,30]});setTimeout(()=>providerMap.invalidateSize(),150);
+  providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:.95}}).addTo(providerMap);
+  providerRouteLine._geometryKey=geometryKey;
+  const visible=[providerRouteLine,providerMarker,providerDeliveryMarker,providerPickupMarker].filter(Boolean);
+  providerMap.fitBounds(L.featureGroup(visible).getBounds().pad(.18));
+  setTimeout(()=>providerMap.invalidateSize(),180);
   const km=(d.routes[0].distance/1000).toFixed(1).replace(".",",");
-  if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" · "+km+" km par la route"+(accuracy?" · GPS ±"+Math.round(accuracy)+" m":"")+".";
- }catch(e){if(statusNode)statusNode.textContent="Calcul du tracé indisponible. Lancez la navigation avec Google Maps.";}
+  if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" · "+km+" km par la route"+(accuracy!==null?" · GPS ±"+Math.round(accuracy)+" m":"")+".";
+ }catch(e){
+  const visible=[providerMarker,providerDeliveryMarker,providerPickupMarker].filter(Boolean);
+  if(visible.length)providerMap.fitBounds(L.featureGroup(visible).getBounds().pad(.2));
+  if(statusNode)statusNode.textContent="Les points GPS sont affichés, mais le calcul du tracé est temporairement indisponible. Utilisez Google Maps.";
+ }
 }
 async function loadProviderActiveOrder(){
  const host=$("#provider-active-order");if(!host)return;const {data,error}=await db.rpc("provider_active_order");
