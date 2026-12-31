@@ -10,7 +10,7 @@ const timeSelect = $("#time");
 const asap = $("#asap");
 const day = new Date().getDay();
 const closedFriday = 5;
-function buildTimes(){timeSelect.innerHTML='<option value="">Choisir une heure</option>';const month=dateInput.value?new Date(dateInput.value+"T12:00:00").getMonth():new Date().getMonth();const summer=month>=5&&month<=7;for(let mins=510;mins<(summer?1440:1260);mins+=30){const h=Math.floor(mins/60),m=mins%60;const t=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");timeSelect.add(new Option(t,t));}} 
+function buildTimes(){timeSelect.innerHTML='<option value="">Choisir une heure</option>';const month=dateInput.value?new Date(dateInput.value+"T12:00:00").getMonth():new Date().getMonth();const summer=month>=5&&month<=7;for(let mins=510;mins<=(summer?1410:1260);mins+=30){const h=Math.floor(mins/60),m=mins%60;const t=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");timeSelect.add(new Option(t,t));}} 
 buildTimes();
 const minDate=new Date();minDate.setDate(minDate.getDate()+1);dateInput.min=minDate.toISOString().slice(0,10);
 asap.addEventListener("change",()=>{dateInput.disabled=timeSelect.disabled=asap.checked;dateInput.required=timeSelect.required=!asap.checked;});
