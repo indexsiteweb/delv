@@ -139,20 +139,20 @@ function startLocationWatch(){
  watchId=navigator.geolocation.watchPosition(saveProviderPosition,err=>{const text=err.code===1?"Autorisation refusée. Autorisez la localisation précise pour partager votre position.":err.code===3?"Le GPS met du temps à répondre. Sortez à l’extérieur et attendez une nouvelle lecture.":"Position GPS indisponible. Vérifiez les services de localisation et réessayez.";msg("location-message",text);},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 }
 
-function renderOrderTimeline(status,serviceType,deliveryKind){
+function renderOrderTimeline(status,serviceType,deliveryKind,audience="customer"){
  const steps=[
-  {key:"pending",title:"Demande envoyée",note:"Votre demande est transmise au réseau."},
-  {key:"confirmed",title:"Prestataire trouvé",note:"Un prestataire a accepté la mission."},
+  ...(audience==="provider"?[]:[{key:"pending",title:"Demande envoyée",note:"Votre demande est transmise au réseau."}]),
+  {key:"confirmed",title:audience==="provider"?"Mission acceptée":"Prestataire trouvé",note:"Un prestataire a accepté la mission."},
   {key:"heading_to_pickup",title:serviceType==="passenger_transport"?"En route vers vous":"En route vers le retrait",note:"Le prestataire rejoint le point de départ."},
   {key:"picked_up",title:serviceType==="passenger_transport"?"Passager à bord":serviceType==="goods_transport"?"Chargement effectué":deliveryKind==="food"?"Commande récupérée":"Colis / achats récupérés",note:"La prise en charge est terminée."},
   {key:"in_delivery",title:serviceType==="passenger_transport"?"Trajet en cours":serviceType==="goods_transport"?"Transport en cours":"En route vers vous",note:"Le service est en cours."},
-  {key:"awaiting_customer_confirmation",title:"À confirmer",note:"Le prestataire a terminé. Confirmez la réception du service."},
-  {key:"delivered",title:"Réception confirmée",note:"La mission est terminée."}
+  {key:"awaiting_customer_confirmation",title:audience==="provider"?"En attente du client":"À confirmer",note:audience==="provider"?"Vous avez terminé. Le client doit confirmer la réception.":"Le prestataire a terminé. Confirmez la réception du service."},
+  ...(audience==="provider"?[]:[{key:"delivered",title:"Réception confirmée",note:"La mission est terminée."}])
  ];
  const current=status==="cancelled"?-1:Math.max(0,steps.findIndex(s=>s.key===status));
  const wrap=document.createElement("div");wrap.className="ml-order-timeline";
  const head=document.createElement("div");head.className="ml-timeline-head";
- const label=document.createElement("span");label.textContent=status==="cancelled"?"Demande annulée":"Progression de votre demande";
+ const label=document.createElement("span");label.textContent=status==="cancelled"?"Demande annulée":audience==="provider"?"Progression de la mission":"Progression de votre demande";
  const count=document.createElement("b");count.textContent=status==="cancelled"?"Annulée":(current+1)+" / "+steps.length;
  head.append(label,count);wrap.append(head);
  if(status==="cancelled"){const note=document.createElement("p");note.className="ml-timeline-cancelled";note.textContent="Cette demande a été annulée.";wrap.append(note);return wrap;}
@@ -423,7 +423,7 @@ async function loadProviderActiveOrder(){
  host.replaceChildren();
  const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(title);
  const details=document.createElement("p");details.className="muted-copy";details.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(details);
- host.append(renderOrderTimeline(order.status,order.service_type,order.delivery_kind));
+ host.append(renderOrderTimeline(order.status,order.service_type,order.delivery_kind,"provider"));
  if(order.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+order.restaurant_name;host.append(rest);}
  const contact=document.createElement("p");contact.className="muted-copy";contact.textContent="Client : "+order.customer_name+" · "+order.customer_phone;host.append(contact);
  const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point de retrait à définir")+" → Destination : "+order.delivery_address;host.append(route);
