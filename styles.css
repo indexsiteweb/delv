@@ -484,3 +484,12 @@ body:not(.home-page) footer .brand{color:#fff}
 .app-client .map-picker-actions .active-pick{background:#201b68!important;color:#fff!important;border-color:#201b68!important}
 .app-client #delivery-kind-wrap select{width:100%;min-height:44px;border:1px solid #e1e2ed;border-radius:8px;padding:10px 12px;background:#fff;color:#242344;font-size:14px}
 .app-client .route-fields label>span:nth-child(2){display:inline-block;margin-bottom:6px}
+
+/* Provider offer cards and approximate route preview */
+.app-provider .offer-map{height:150px;margin:10px 0 5px;border-radius:9px;overflow:hidden;border:1px solid #e7e8ef}
+.app-provider .offer-map-note{margin:3px 0 10px;color:#88899a;font-size:9px;line-height:1.45}
+.app-provider #provider-orders .account-card{display:grid;gap:6px}
+.app-provider #provider-orders .account-card>strong{font-size:13px;color:#211d5c}
+.app-provider #provider-orders .account-card .eyebrow{display:inline-block;width:max-content;padding:5px 8px;border-radius:6px;background:#fff4d6;color:#765812}
+.app-provider #provider-active-order{gap:10px}
+.app-provider #provider-active-order .btn{width:100%;white-space:normal;line-height:1.35;padding:10px 14px}
