@@ -26,5 +26,97 @@ $("#logout").addEventListener("click",async()=>{await db.auth.signOut();location
 db.auth.onAuthStateChange((_event,session)=>{if(session)loadDashboard();});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));
 
-// Optional GPS capture: location is requested only after the customer taps the button.
-document.querySelectorAll("[data-location]").forEach(button=>button.addEventListener("click",()=>{const kind=button.dataset.location;const status=document.querySelector("#"+kind+"-location-status");if(!navigator.geolocation){status.textContent="La géolocalisation n'est pas disponible sur cet appareil.";return;}button.disabled=true;status.textContent="Recherche de votre position…";navigator.geolocation.getCurrentPosition(pos=>{form.elements[kind+"_latitude"].value=pos.coords.latitude;form.elements[kind+"_longitude"].value=pos.coords.longitude;status.textContent="Position GPS ajoutée au formulaire.";button.disabled=false;},err=>{status.textContent=err.code===1?"Autorisation de localisation refusée. Vous pouvez saisir l'adresse manuellement.":"Position indisponible. Saisissez l'adresse manuellement.";button.disabled=false;},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});}));
+// Interactive location picker: map clicks and GPS both populate the existing RPC fields.
+const serviceAreaCenter = [36.565, 4.306]; // Aïn El Hammam
+const locationMaps = {};
+let lastReverseLookup = 0;
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function reverseLookup(lat, lon) {
+  const delay = Math.max(0, 1100 - (Date.now() - lastReverseLookup));
+  if (delay) await wait(delay);
+  lastReverseLookup = Date.now();
+  const url = new URL("https://nominatim.openstreetmap.org/reverse");
+  url.search = new URLSearchParams({format:"jsonv2",lat:String(lat),lon:String(lon),zoom:"18",addressdetails:"1"}).toString();
+  try {
+    const response = await fetch(url, {headers:{Accept:"application/json"}});
+    if (!response.ok) throw new Error("Geocoding indisponible");
+    const result = await response.json();
+    return result.display_name || "";
+  } catch (error) {
+    console.warn("Reverse geocoding unavailable", error);
+    return "";
+  }
+}
+
+function saveLocation(kind, latlng, label) {
+  const lat = Number(latlng.lat), lon = Number(latlng.lng);
+  form.elements[kind + "_latitude"].value = lat.toFixed(7);
+  form.elements[kind + "_longitude"].value = lon.toFixed(7);
+  const addressInput = form.elements[kind + "_address"];
+  if (label) addressInput.value = label;
+  const status = document.querySelector("#" + kind + "-location-status");
+  status.textContent = label
+    ? "Position sélectionnée : " + label
+    : "Position enregistrée (" + lat.toFixed(5) + ", " + lon.toFixed(5) + "). Vous pouvez préciser l’adresse.";
+}
+
+async function chooseLocation(kind, latlng) {
+  const status = document.querySelector("#" + kind + "-location-status");
+  saveLocation(kind, latlng, "");
+  status.textContent = "Recherche de l’adresse…";
+  const label = await reverseLookup(latlng.lat, latlng.lng);
+  saveLocation(kind, latlng, label);
+  if (!label) status.textContent += " Saisissez l’adresse manuellement si nécessaire.";
+}
+
+function openLocationMap(kind) {
+  const container = document.querySelector("#" + kind + "-map");
+  const toggle = document.querySelector('[data-map-toggle="' + kind + '"]');
+  container.hidden = !container.hidden;
+  toggle.textContent = container.hidden ? "⌖ Choisir sur la carte" : "Fermer la carte";
+  if (container.hidden) return;
+  if (!locationMaps[kind]) {
+    const map = L.map(container, {scrollWheelZoom:false}).setView(serviceAreaCenter, 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+    map.on("click", event => chooseLocation(kind, event.latlng));
+    locationMaps[kind] = {map, marker:null};
+  }
+  setTimeout(() => locationMaps[kind].map.invalidateSize(), 120);
+}
+
+document.querySelectorAll("[data-map-toggle]").forEach(button => {
+  button.addEventListener("click", () => openLocationMap(button.dataset.mapToggle));
+});
+
+document.querySelectorAll("[data-location]").forEach(button => {
+  button.addEventListener("click", () => {
+    const kind = button.dataset.location;
+    const status = document.querySelector("#" + kind + "-location-status");
+    if (!navigator.geolocation) {
+      status.textContent = "La géolocalisation n'est pas disponible sur cet appareil.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Recherche de votre position GPS…";
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const point = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      const existing = locationMaps[kind];
+      if (existing) {
+        existing.map.setView(point, 17);
+        if (existing.marker) existing.marker.setLatLng(point);
+        else existing.marker = L.marker(point).addTo(existing.map);
+      }
+      await chooseLocation(kind, point);
+      button.disabled = false;
+    }, err => {
+      status.textContent = err.code === 1
+        ? "Autorisation de localisation refusée. Vous pouvez choisir sur la carte ou saisir l'adresse."
+        : "Position indisponible. Choisissez sur la carte ou saisissez l'adresse.";
+      button.disabled = false;
+    }, {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  });
+});
