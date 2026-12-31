@@ -1,0 +1,38 @@
+/* MICHLET LOGISTIC — partner workspace isolated theme */
+body.account-page.app-provider{background:#f7f8fa!important;color:#252a33!important}
+body.account-page.app-provider .app-header{position:sticky;top:0;z-index:30;background:#fff!important;border-bottom:1px solid #eceef1!important;box-shadow:0 3px 16px #20242b08}
+body.account-page.app-provider .brand-mark{background:#d71920!important;color:#fff!important;border-radius:11px}
+body.account-page.app-provider .brand-name{color:#252a33!important}
+body.account-page.app-provider .back-link{color:#d71920!important;font-weight:800}
+body.account-page.app-provider .page-main{width:min(1180px,100%);margin:0 auto;padding:28px 22px 48px}
+body.account-page.app-provider .provider-dashboard{display:grid;gap:17px}
+body.account-page.app-provider .dashboard-top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:23px 25px!important;background:#fff;border:1px solid #eceef1;border-radius:18px;box-shadow:0 8px 28px #1e26300a}
+body.account-page.app-provider .dashboard-top h1{margin:4px 0 7px;color:#20242b;font-size:clamp(22px,3vw,30px);font-weight:850}
+body.account-page.app-provider .dashboard-top>div>p:last-child{margin:0;color:#737b86;font-size:13px}
+body.account-page.app-provider .eyebrow{color:#d71920!important;letter-spacing:.12em;font-weight:850}
+body.account-page.app-provider .provider-status-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px!important;background:#fff!important;border:1px solid #eceef1!important;border-radius:16px!important;box-shadow:0 7px 22px #1e263008}
+body.account-page.app-provider .provider-status-card strong{color:#252a33!important;font-size:15px}
+body.account-page.app-provider .provider-status-card p{color:#747d88!important;font-size:12px;line-height:1.55}
+body.account-page.app-provider .status-indicator{background:#d71920!important;box-shadow:0 0 0 4px #d7192018!important}
+body.account-page.app-provider .online-switch{color:#252a33!important;font-size:12px;font-weight:800}
+body.account-page.app-provider .online-switch input:checked+.switch-ui{background:#d71920!important}
+body.account-page.app-provider .provider-work-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:17px;align-items:start}
+body.account-page.app-provider .provider-map-card,body.account-page.app-provider .provider-orders-card{padding:20px!important;background:#fff!important;border:1px solid #eceef1!important;border-radius:17px!important;box-shadow:0 8px 26px #1e26300a!important}
+body.account-page.app-provider .panel-title h2{margin:3px 0 0;color:#252a33;font-size:18px;font-weight:850}
+body.account-page.app-provider .gps-chip,body.account-page.app-provider .count-chip{background:#fff0f0!important;color:#d71920!important;border:1px solid #f5d5d7!important}
+body.account-page.app-provider .provider-map-card .map-canvas{height:320px;border:1px solid #eceef1;border-radius:13px;overflow:hidden}
+body.account-page.app-provider .provider-orders-card .active-mission,body.account-page.app-provider .provider-orders-card .available-missions{padding:15px;background:#fafbfc;border:1px solid #eceef1;border-radius:13px}
+body.account-page.app-provider .provider-orders-card .available-missions{margin-top:14px}
+body.account-page.app-provider .provider-orders-card #provider-orders{display:grid;gap:11px}
+body.account-page.app-provider .provider-orders-card #provider-orders .account-card{margin:0!important;border:1px solid #eceef1!important;border-radius:13px!important;box-shadow:none!important}
+body.account-page.app-provider .provider-orders-card #provider-orders .account-card>strong{color:#252a33!important}
+body.account-page.app-provider .btn{background:#d71920!important;color:#fff!important;border:1px solid #d71920!important;border-radius:11px!important;box-shadow:none!important;font-weight:850}
+body.account-page.app-provider .btn.secondary{background:#fff!important;color:#d71920!important;border:1px solid #efc3c6!important}
+body.account-page.app-provider .provider-pickup-editor{display:grid;gap:10px;margin:14px 0;padding:15px;background:#fff8f8;border:1px solid #f2d4d6;border-radius:14px}
+body.account-page.app-provider .provider-pickup-editor strong{color:#252a33;font-size:14px}
+body.account-page.app-provider .provider-pickup-editor small{color:#737b86;font-size:12px;line-height:1.5}
+body.account-page.app-provider .provider-pickup-editor input{width:100%;min-height:45px;padding:11px 13px;background:#fff;border:1px solid #e3e6ea;border-radius:10px;color:#252a33;font:inherit}
+body.account-page.app-provider .provider-pickup-editor input:focus{outline:3px solid #d7192020;border-color:#d71920}
+body.account-page.app-provider .provider-route-status{padding:10px 12px;background:#fafbfc;border-radius:10px;color:#5f6873}
+@media(max-width:820px){body.account-page.app-provider .page-main{padding:17px 13px 34px}body.account-page.app-provider .provider-work-grid{grid-template-columns:1fr}body.account-page.app-provider .dashboard-top{padding:18px!important}body.account-page.app-provider .provider-map-card .map-canvas{height:270px}}
+@media(max-width:430px){body.account-page.app-provider .dashboard-top{align-items:flex-start;flex-direction:column}body.account-page.app-provider .dashboard-top .logout-btn{width:100%}body.account-page.app-provider .provider-status-card{align-items:flex-start;padding:15px!important}body.account-page.app-provider .provider-map-card,body.account-page.app-provider .provider-orders-card{padding:15px!important}}
