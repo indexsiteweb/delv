@@ -145,7 +145,7 @@ function initCustomerTrackingMap(){
 }
 function drawCustomerTrackingRoute(order){
  if(!customerTrackingMap||!order)return;
- const coord=v=>{const n=Number(v);return Number.isFinite(n)?n:null;};
+ const coord=v=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)&&n>=-90&&n<=90?n:null;};
  const providerLat=coord(order.provider_latitude),providerLng=coord(order.provider_longitude);
  const pickupLat=coord(order.pickup_latitude),pickupLng=coord(order.pickup_longitude);
  const deliveryLat=coord(order.delivery_latitude),deliveryLng=coord(order.delivery_longitude);
@@ -174,7 +174,7 @@ async function loadCustomerTracking(){
  const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
  initCustomerTrackingMap();
  if(!customerTrackingMap)return;
- const coord=v=>{const n=Number(v);return Number.isFinite(n)?n:null;};
+ const coord=v=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)&&n>=-90&&n<=90?n:null;};
  const putMarker=(existing,lat,lng,label)=>{
   if(lat===null||lng===null){if(existing)customerTrackingMap.removeLayer(existing);return null;}
   const point=[lat,lng];
@@ -198,7 +198,7 @@ async function drawProviderActiveRoute(order){
  let statusNode=host?.querySelector(".provider-route-status");
  if(!statusNode&&host){statusNode=document.createElement("p");statusNode.className="muted-copy provider-route-status";host.append(statusNode);}
  if(statusNode)statusNode.textContent="Récupération de votre position GPS…";
- const coord=v=>{const n=Number(v);return Number.isFinite(n)?n:null;};
+ const coord=v=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)&&n>=-90&&n<=90?n:null;};
  let current=providerMarker?.getLatLng()||null,accuracy=null,locationUpdatedAt=null;
  if(!current){
   const {data:{user}}=await db.auth.getUser();
