@@ -62,6 +62,11 @@ function saveLocation(kind, latlng, label) {
 }
 
 async function chooseLocation(kind, latlng) {
+  const mapState = locationMaps[kind];
+  if (mapState) {
+    if (mapState.marker) mapState.marker.setLatLng(latlng);
+    else mapState.marker = L.marker(latlng).addTo(mapState.map);
+  }
   const status = document.querySelector("#" + kind + "-location-status");
   saveLocation(kind, latlng, "");
   status.textContent = "Recherche de l’adresse…";
