@@ -23,7 +23,7 @@ async function loadOrders(){const box=$("#orders-list");const {data,error}=await
 async function loadPricing(){const {data}=await db.from("pricing_settings").select("*").eq("id",true).maybeSingle();if(data)for(const k of ["base_fee_dzd","per_km_fee_dzd","minimum_fee_dzd"])$("#pricing-form").elements[k].value=data[k];}
 $("#pricing-form").addEventListener("submit",async(e)=>{e.preventDefault();const f=new FormData(e.currentTarget);const row={id:true,base_fee_dzd:Number(f.get("base_fee_dzd")),per_km_fee_dzd:Number(f.get("per_km_fee_dzd")),minimum_fee_dzd:Number(f.get("minimum_fee_dzd"))};const {error}=await db.from("pricing_settings").upsert(row);$("#pricing-message").textContent=error?"Enregistrement impossible.":"Tarification enregistrée.";});
 $("#logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload();});
-db.auth.onAuthStateChange((_event,session)=>{if(session)loadDashboard();});
+// Customer/provider sessions are restored separately below; admin login remains isolated.
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));
 
 // Interactive location picker: map clicks and GPS both populate the existing RPC fields.
@@ -142,3 +142,150 @@ document.querySelectorAll("[data-location]").forEach(button => {
     if (state && state.marker) { state.map.removeLayer(state.marker); state.marker = null; }
   });
 });
+
+
+// Separate Client and Prestataire authentication spaces.
+let currentAccountType = null;
+let currentAccountProfile = null;
+
+function setAuthMessage(id, text) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = text;
+}
+
+async function signupAccount(event, accountType) {
+  event.preventDefault();
+  const formEl = event.currentTarget;
+  const data = new FormData(formEl);
+  const messageId = accountType + "-signup-message";
+  setAuthMessage(messageId, "Création du compte…");
+  const metadata = {
+    account_type: accountType,
+    full_name: String(data.get("full_name") || "").trim(),
+    phone: String(data.get("phone") || "").trim()
+  };
+  if (accountType === "provider") {
+    metadata.vehicle_type = data.get("vehicle_type");
+    metadata.service_types = data.getAll("service_types");
+    if (!metadata.service_types.length) {
+      setAuthMessage(messageId, "Choisissez au moins un service.");
+      return;
+    }
+  }
+  const { data: result, error } = await db.auth.signUp({
+    email: String(data.get("email")).trim(),
+    password: String(data.get("password")),
+    options: {
+      data: metadata,
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
+  });
+  if (error) {
+    setAuthMessage(messageId, "Inscription impossible : " + error.message);
+    return;
+  }
+  if (!result.session) {
+    setAuthMessage(messageId, "Compte créé. Consultez votre email pour confirmer l’adresse, puis connectez-vous dans cet espace.");
+    formEl.reset();
+    return;
+  }
+  await loadAccountWorkspace(accountType);
+  setAuthMessage(messageId, "Votre compte a été créé.");
+  formEl.reset();
+}
+
+async function loginAccount(event, accountType) {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const messageId = accountType + "-login-message";
+  setAuthMessage(messageId, "Connexion…");
+  const { error } = await db.auth.signInWithPassword({
+    email: String(data.get("email")).trim(),
+    password: String(data.get("password"))
+  });
+  if (error) {
+    setAuthMessage(messageId, "Connexion impossible. Vérifiez votre email et votre mot de passe.");
+    return;
+  }
+  const table = accountType === "customer" ? "customer_profiles" : "provider_profiles";
+  const { data: profile, error: profileError } = await db.from(table).select("*").maybeSingle();
+  if (profileError || !profile) {
+    await db.auth.signOut();
+    setAuthMessage(messageId, "Ce compte n’appartient pas à cet espace. Utilisez le bon type de connexion.");
+    return;
+  }
+  await loadAccountWorkspace(accountType, profile);
+  setAuthMessage(messageId, "Connexion réussie.");
+}
+
+async function loadAccountWorkspace(accountType, knownProfile = null) {
+  const table = accountType === "customer" ? "customer_profiles" : "provider_profiles";
+  let profile = knownProfile;
+  if (!profile) {
+    const { data, error } = await db.from(table).select("*").maybeSingle();
+    if (error || !data) return false;
+    profile = data;
+  }
+  currentAccountType = accountType;
+  currentAccountProfile = profile;
+  document.getElementById("account-workspace").hidden = false;
+  document.getElementById("customer-workspace").hidden = accountType !== "customer";
+  document.getElementById("provider-workspace").hidden = accountType !== "provider";
+  document.getElementById("workspace-title").textContent = profile.full_name;
+  document.getElementById("customer-signup-form").closest(".account-card").classList.toggle("signed-in", accountType === "customer");
+  document.getElementById("order-form").hidden = accountType !== "customer";
+  if (accountType === "customer") {
+    form.elements.customer_name.value = profile.full_name;
+    form.elements.customer_phone.value = profile.phone;
+    document.querySelector("#commande .section-heading p:not(.eyebrow)").textContent = "Connecté comme Client — votre demande sera liée à votre compte.";
+  } else {
+    const approved = profile.is_approved === true;
+    const onlineToggle = document.getElementById("provider-online-toggle");
+    onlineToggle.disabled = !approved;
+    onlineToggle.checked = profile.is_online === true;
+    document.getElementById("provider-approval-note").textContent = approved
+      ? "Votre profil est validé. Activez votre disponibilité pour recevoir les demandes correspondant à vos services."
+      : "Votre profil Prestataire est en attente de validation par MICHLET LOGISTIC. Vous ne pouvez pas encore passer En ligne.";
+  }
+  return true;
+}
+
+document.getElementById("customer-signup-form").addEventListener("submit", e => signupAccount(e, "customer"));
+document.getElementById("provider-signup-form").addEventListener("submit", e => signupAccount(e, "provider"));
+document.getElementById("customer-login-form").addEventListener("submit", e => loginAccount(e, "customer"));
+document.getElementById("provider-login-form").addEventListener("submit", e => loginAccount(e, "provider"));
+
+document.getElementById("account-logout").addEventListener("click", async () => {
+  await db.auth.signOut();
+  currentAccountType = null;
+  currentAccountProfile = null;
+  document.getElementById("account-workspace").hidden = true;
+  document.getElementById("order-form").hidden = true;
+  document.getElementById("customer-signup-form").closest(".account-card").classList.remove("signed-in");
+  document.querySelector("#commande .section-heading p:not(.eyebrow)").textContent = "Connectez-vous avec un compte Client pour envoyer une demande.";
+});
+
+document.getElementById("provider-online-toggle").addEventListener("change", async event => {
+  if (currentAccountType !== "provider" || !currentAccountProfile) return;
+  const desired = event.currentTarget.checked;
+  const { error } = await db.from("provider_profiles")
+    .update({ is_online: desired, updated_at: new Date().toISOString() })
+    .eq("user_id", currentAccountProfile.user_id);
+  if (error) {
+    event.currentTarget.checked = !desired;
+    setAuthMessage("provider-online-message", "Impossible de modifier votre disponibilité.");
+    return;
+  }
+  currentAccountProfile.is_online = desired;
+  setAuthMessage("provider-online-message", desired ? "Vous êtes maintenant En ligne." : "Vous êtes Hors ligne.");
+});
+
+async function restoreAccountSession() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return;
+  const { data: customer } = await db.from("customer_profiles").select("*").maybeSingle();
+  if (customer) { await loadAccountWorkspace("customer", customer); return; }
+  const { data: provider } = await db.from("provider_profiles").select("*").maybeSingle();
+  if (provider) await loadAccountWorkspace("provider", provider);
+}
+restoreAccountSession();
