@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
-let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null;
+let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",delivered:type==="passenger_transport"?"Passager arrivé":type==="goods_transport"?"Marchandise déchargée":kind==="food"?"Repas livré":kind==="parcel"?"Colis livré":"Livraison terminée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
@@ -175,20 +175,23 @@ async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)re
 function addOfferMap(card,o){
  if(!window.L||!Number.isFinite(o.pickup_latitude_approx)||!Number.isFinite(o.delivery_latitude_approx))return;
  const mapHost=document.createElement("div");mapHost.className="offer-map";card.append(mapHost);
- const note=document.createElement("p");note.className="offer-map-note";note.textContent="Positions approximatives avant acceptation. Les adresses exactes seront révélées après acceptation.";card.append(note);
+ const note=document.createElement("p");note.className="offer-map-note";note.textContent=o.delivery_kind==="food"?"Point du restaurant affiché. L’adresse exacte du client sera révélée après acceptation.":"Positions approximatives avant acceptation. Les adresses exactes seront révélées après acceptation.";card.append(note);
  const map=L.map(mapHost,{zoomControl:false,scrollWheelZoom:false,dragging:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false}).setView([o.pickup_latitude_approx,o.pickup_longitude_approx],10);
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
  const a=[o.pickup_latitude_approx,o.pickup_longitude_approx],b=[o.delivery_latitude_approx,o.delivery_longitude_approx];
  L.circleMarker(a,{radius:7,color:"#218a68",fillColor:"#35b88b",fillOpacity:1}).bindTooltip("Départ approximatif").addTo(map);
  L.circleMarker(b,{radius:7,color:"#b77a17",fillColor:"#f4c957",fillOpacity:1}).bindTooltip("Destination approximative").addTo(map);
- map.fitBounds([a,b],{padding:[18,18]});setTimeout(()=>map.invalidateSize(),180);
+ map.fitBounds([a,b],{padding:[18,18]});providerOfferMaps.push(map);setTimeout(()=>map.invalidateSize(),180);
 }
 async function loadProviderOrders(){
- const host=$("#provider-orders");if(!host)return;host.replaceChildren();
- if(!activeProfile?.is_approved){host.textContent="Votre compte doit être validé par l’équipe MICHLET LOGISTIC avant de recevoir des demandes.";return;}
- if(!activeProfile.is_online){host.textContent="Passez En ligne pour afficher les demandes compatibles avec vos services et votre véhicule.";return;}
+ const host=$("#provider-orders");if(!host)return;
+ if(!activeProfile?.is_approved){providerOfferMaps.forEach(m=>m.remove());providerOfferMaps=[];providerOfferSignature=null;host.replaceChildren();host.textContent="Votre compte doit être validé par l’équipe MICHLET LOGISTIC avant de recevoir des demandes.";return;}
+ if(!activeProfile.is_online){providerOfferMaps.forEach(m=>m.remove());providerOfferMaps=[];providerOfferSignature=null;host.replaceChildren();host.textContent="Passez En ligne pour afficher les demandes compatibles avec vos services et votre véhicule.";return;}
  const {data,error}=await db.rpc("provider_order_offers");
  if(error){host.textContent="Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}
+ const signature=(data||[]).map(o=>[o.id,o.created_at,o.pickup_latitude_approx,o.pickup_longitude_approx,o.delivery_latitude_approx,o.delivery_longitude_approx].join(":")).join("|");
+ if(signature===providerOfferSignature)return;
+ providerOfferMaps.forEach(m=>m.remove());providerOfferMaps=[];host.replaceChildren();providerOfferSignature=signature;
  if(!data?.length){host.textContent="Aucune demande compatible pour le moment. Les nouvelles demandes apparaîtront ici.";return;}
  data.forEach(o=>{
   const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,"pending",o);
