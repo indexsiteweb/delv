@@ -7,7 +7,9 @@ const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
 let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
-function serviceLabel(v){return ({delivery:"Livraison & courses",passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
+function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
+function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",delivered:type==="passenger_transport"?"Passager arrivé":type==="goods_transport"?"Marchandise déchargée":kind==="food"?"Repas livré":kind==="parcel"?"Colis livré":"Livraison terminée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
+function orderTypeLabel(o){return serviceLabel(o.service_type,o.delivery_kind);}
 function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"En préparation",in_delivery:"En cours",delivered:"Livrée / terminée",cancelled:"Annulée"})[v]||v;}
 function makeCard(title,details,status){const card=document.createElement("article");card.className="account-card";card.style.cssText="padding:16px;margin:12px 0;border:1px solid #e7e7e7;border-radius:14px;background:#fff";const h=document.createElement("strong");h.textContent=title;card.append(h);const p=document.createElement("p");p.className="muted-copy";p.textContent=details;card.append(p);if(status){const s=document.createElement("span");s.className="eyebrow";s.textContent=statusLabel(status);card.append(s);}return card;}
 let geocodeSequence=0;
@@ -96,19 +98,12 @@ function initCustomerTrackingMap(){
  setTimeout(()=>customerTrackingMap.invalidateSize(),200);
 }
 function drawCustomerTrackingRoute(order){
- if(!customerTrackingMap||!order)return;
- const points=[];
+ if(!customerTrackingMap||!order)return;const points=[];
  if(Number.isFinite(order.provider_latitude)&&Number.isFinite(order.provider_longitude))points.push([order.provider_latitude,order.provider_longitude]);
- if(Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
+ if(!["picked_up","in_delivery","delivered"].includes(order.status)&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
  if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude))points.push([order.delivery_latitude,order.delivery_longitude]);
- if(points.length<2)return;
- const coords=points.map(p=>p[1]+","+p[0]).join(";");
- fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false").then(r=>r.json()).then(data=>{
-  if(!data.routes?.[0])return;
-  if(customerTrackingRoute)customerTrackingRoute.remove();
-  customerTrackingRoute=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(customerTrackingMap);
-  customerTrackingMap.fitBounds(customerTrackingRoute.getBounds(),{padding:[24,24]});
- }).catch(()=>{});
+ if(points.length<2)return;const coords=points.map(p=>p[1]+","+p[0]).join(";");
+ fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false").then(r=>r.json()).then(data=>{if(!data.routes?.[0])return;if(customerTrackingRoute)customerTrackingRoute.remove();customerTrackingRoute=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(customerTrackingMap);customerTrackingMap.fitBounds(customerTrackingRoute.getBounds(),{padding:[24,24]});}).catch(()=>{});
 }
 async function loadCustomerTracking(){
  const host=$("#customer-active-order-info");if(!host)return;
@@ -117,8 +112,8 @@ async function loadCustomerTracking(){
  const order=data?.[0];
  if(!order){host.textContent="Aucune commande acceptée pour le moment. Vos demandes en attente restent visibles dans Mes commandes.";return;}
  host.replaceChildren();
- const heading=document.createElement("strong");heading.textContent=order.public_reference+" · "+statusLabel(order.status);host.append(heading);
- const info=document.createElement("p");info.className="muted-copy";info.textContent=serviceLabel(order.service_type)+" — "+order.request_description;host.append(info);
+ const heading=document.createElement("strong");heading.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(heading);
+ const info=document.createElement("p");info.className="muted-copy";info.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(info);
  const provider=document.createElement("p");provider.className="tracking-provider";provider.textContent="Votre prestataire : "+(order.provider_name||"Partenaire MICHLET");host.append(provider);
  if(order.provider_phone){const phone=document.createElement("a");phone.href="tel:"+order.provider_phone.replace(/[^+0-9]/g,"");phone.className="tracking-call";phone.textContent="Appeler le prestataire";host.append(phone);}
  const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
@@ -137,28 +132,25 @@ async function loadCustomerTracking(){
  }
 }
 async function drawProviderActiveRoute(order){
- if(!providerMap||!order)return;
- const points=[];
+ if(!providerMap||!order)return;const points=[];
  if(providerMarker){const p=providerMarker.getLatLng();points.push([p.lat,p.lng]);}
- if(Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
+ if(!["picked_up","in_delivery"].includes(order.status)&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
  if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude))points.push([order.delivery_latitude,order.delivery_longitude]);
  if(points.length<2)return;
  const coords=points.map(p=>p[1]+","+p[0]).join(";");
  try{const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");const d=await r.json();if(!d.routes?.[0])return;if(providerRouteLine)providerRouteLine.remove();providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(providerMap);providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[25,25]});}catch(e){}
 }
 async function loadProviderActiveOrder(){
- const host=$("#provider-active-order");if(!host)return;
- const {data,error}=await db.rpc("provider_active_order");
- if(error){host.textContent="Impossible de charger la mission en cours.";return;}
- const order=data?.[0];
- if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}return;}
- host.replaceChildren();
- const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status);host.append(title);
- const details=document.createElement("p");details.className="muted-copy";details.textContent=serviceLabel(order.service_type)+" — "+order.request_description;host.append(details);
+ const host=$("#provider-active-order");if(!host)return;const {data,error}=await db.rpc("provider_active_order");
+ if(error){host.textContent="Impossible de charger la mission en cours.";return;}const order=data?.[0];
+ if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;lastProviderRouteKey=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}return;}
+ host.replaceChildren();const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(title);
+ const details=document.createElement("p");details.className="muted-copy";details.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(details);
+ if(order.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+order.restaurant_name;host.append(rest);}
  const contact=document.createElement("p");contact.className="muted-copy";contact.textContent="Client : "+order.customer_name+" · "+order.customer_phone;host.append(contact);
  const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point GPS")+" → Destination : "+order.delivery_address;host.append(route);
- const next={confirmed:["preparing","Marquer comme préparée"],preparing:["in_delivery","Démarrer le trajet"],in_delivery:["delivered","Terminer la mission"]}[order.status];
- if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {data:updated,error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0]));await loadProviderActiveOrder();});host.append(btn);}
+ const next={confirmed:["heading_to_pickup","Je pars vers le point de prise en charge"],heading_to_pickup:["picked_up","J’ai pris en charge"],picked_up:["in_delivery","Démarrer le trajet"],in_delivery:["delivered","Terminer la mission"]}[order.status];
+ if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0],order));await loadProviderActiveOrder();});host.append(btn);}
  initProviderMap();const providerPos=providerMarker?providerMarker.getLatLng():null;const routeKey=order.id+":"+order.status+":"+(providerPos?providerPos.lat.toFixed(4)+","+providerPos.lng.toFixed(4):"no-gps");if(routeKey!==lastProviderRouteKey){lastProviderRouteKey=routeKey;await drawProviderActiveRoute(order);}lastProviderActiveId=order.id;
 }
 function startRefresh(){
@@ -175,8 +167,35 @@ function show(p){
  if(page==="provider"){const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";$("#online-toggle").disabled=!ok;$("#online-toggle").checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
  else{initCustomerMap();loadCustomerOrders();loadCustomerTracking();initCustomerTrackingMap();}
 }
-async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,serviceLabel(o.service_type)+" · "+o.request_description,o.status);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
-async function loadProviderOrders(){const host=$("#provider-orders");if(!host)return;host.replaceChildren();if(!activeProfile?.is_approved){host.textContent="Votre compte doit être validé par l’équipe MICHLET LOGISTIC avant de recevoir des demandes.";return;}if(!activeProfile.is_online){host.textContent="Passez En ligne pour afficher les demandes compatibles avec vos services et votre véhicule.";return;}const {data,error}=await db.rpc("provider_available_orders");if(error){host.textContent="Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}if(!data?.length){host.textContent="Aucune demande compatible pour le moment. Les nouvelles demandes apparaîtront ici.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,serviceLabel(o.service_type)+" · "+o.request_description,"pending");const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(o.pickup_address||"À préciser")+" — Arrivée : "+o.delivery_address;card.append(route);const accept=document.createElement("button");accept.type="button";accept.className="btn";accept.textContent="Accepter cette demande";accept.addEventListener("click",async()=>{accept.disabled=true;accept.textContent="Acceptation…";const {data:accepted,error:acceptError}=await db.rpc("accept_provider_order",{p_order_id:o.id});if(acceptError){accept.disabled=false;accept.textContent="Accepter cette demande";alert("Cette demande n’est peut-être plus disponible. Actualisez la liste.");await loadProviderOrders();return;}alert("Demande acceptée : "+(accepted?.[0]?.public_reference||o.public_reference));await loadProviderOrders();});card.append(accept);host.append(card);});}
+async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,delivery_kind,restaurant_name,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,o.status);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
+function addOfferMap(card,o){
+ if(!window.L||!Number.isFinite(o.pickup_latitude_approx)||!Number.isFinite(o.delivery_latitude_approx))return;
+ const mapHost=document.createElement("div");mapHost.className="offer-map";card.append(mapHost);
+ const note=document.createElement("p");note.className="offer-map-note";note.textContent="Positions approximatives avant acceptation. Les adresses exactes seront révélées après acceptation.";card.append(note);
+ const map=L.map(mapHost,{zoomControl:false,scrollWheelZoom:false,dragging:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false}).setView([o.pickup_latitude_approx,o.pickup_longitude_approx],10);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+ const a=[o.pickup_latitude_approx,o.pickup_longitude_approx],b=[o.delivery_latitude_approx,o.delivery_longitude_approx];
+ L.circleMarker(a,{radius:7,color:"#218a68",fillColor:"#35b88b",fillOpacity:1}).bindTooltip("Départ approximatif").addTo(map);
+ L.circleMarker(b,{radius:7,color:"#b77a17",fillColor:"#f4c957",fillOpacity:1}).bindTooltip("Destination approximative").addTo(map);
+ map.fitBounds([a,b],{padding:[18,18]});setTimeout(()=>map.invalidateSize(),180);
+}
+async function loadProviderOrders(){
+ const host=$("#provider-orders");if(!host)return;host.replaceChildren();
+ if(!activeProfile?.is_approved){host.textContent="Votre compte doit être validé par l’équipe MICHLET LOGISTIC avant de recevoir des demandes.";return;}
+ if(!activeProfile.is_online){host.textContent="Passez En ligne pour afficher les demandes compatibles avec vos services et votre véhicule.";return;}
+ const {data,error}=await db.rpc("provider_order_offers");
+ if(error){host.textContent="Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}
+ if(!data?.length){host.textContent="Aucune demande compatible pour le moment. Les nouvelles demandes apparaîtront ici.";return;}
+ data.forEach(o=>{
+  const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,"pending");
+  if(o.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+o.restaurant_name;card.append(rest);}
+  const schedule=document.createElement("p");schedule.className="muted-copy";schedule.textContent=o.is_asap?"Demande immédiate":("Prévue le "+(o.requested_date||"")+" à "+(o.requested_time||""));card.append(schedule);
+  addOfferMap(card,o);
+  const accept=document.createElement("button");accept.type="button";accept.className="btn";accept.textContent="Accepter cette demande";
+  accept.addEventListener("click",async()=>{accept.disabled=true;accept.textContent="Acceptation…";const {data:accepted,error:acceptError}=await db.rpc("accept_provider_order",{p_order_id:o.id});if(acceptError){accept.disabled=false;accept.textContent="Accepter cette demande";msg("online-message","Cette demande n’est plus disponible ou ne correspond plus à votre profil.");await loadProviderOrders();return;}msg("online-message","Mission acceptée : "+(accepted?.[0]?.public_reference||o.public_reference));await loadProviderOrders();await loadProviderActiveOrder();});
+  card.append(accept);host.append(card);
+ });
+}
 async function load(){const {data,error}=await db.from(table).select("*").maybeSingle();if(!error&&data)show(data);}
 async function signup(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-signup-message";msg(id,"Création du compte…");const meta={account_type:page,full_name:String(f.get("full_name")).trim(),phone:String(f.get("phone")).trim()};if(page==="provider"){meta.vehicle_type=f.get("vehicle_type");meta.service_types=f.getAll("service_types");if(!meta.service_types.length){msg(id,"Choisissez au moins un service.");return;}}const {data,error}=await db.auth.signUp({email:String(f.get("email")).trim(),password:String(f.get("password")),options:{data:meta,emailRedirectTo:location.origin+location.pathname}});if(error){msg(id,"Inscription impossible : "+error.message);return;}if(!data.session){msg(id,"Compte créé. Confirmez votre adresse email, puis connectez-vous.");e.currentTarget.reset();return;}await load();msg(id,"Compte créé avec succès.");}
 async function login(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-login-message";msg(id,"Connexion…");const {error}=await db.auth.signInWithPassword({email:String(f.get("email")).trim(),password:String(f.get("password"))});if(error){msg(id,"Connexion impossible. Vérifiez vos identifiants.");return;}const {data,error:pe}=await db.from(table).select("*").maybeSingle();if(pe||!data){await db.auth.signOut();msg(id,"Ce compte n’appartient pas à cet espace. Utilisez le bon type de connexion.");return;}show(data);}
@@ -213,7 +232,7 @@ if(page==="customer")$("#order-form").addEventListener("submit",async e=>{
  let details=String(f.get("request_description")||"").trim();
  if(service==="delivery")details="["+({food:"REPAS",parcel:"COLIS",shopping:"COURSES"}[kind]||"LIVRAISON")+"] "+(kind==="food"?"Restaurant : "+restaurantName+" · ":"")+details;
  msg("order-message","Envoi en cours…");
- const {data,error}=await db.rpc("submit_public_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:service,p_request_description:details,p_pickup_address:f.get("pickup_address"),p_pickup_latitude:Number(f.get("pickup_latitude")),p_pickup_longitude:Number(f.get("pickup_longitude")),p_delivery_address:f.get("delivery_address"),p_delivery_latitude:Number(f.get("delivery_latitude")),p_delivery_longitude:Number(f.get("delivery_longitude")),p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});
+ const {data,error}=await db.rpc("submit_service_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:service,p_delivery_kind:service==="delivery"?kind:null,p_restaurant_name:service==="delivery"&&kind==="food"?restaurantName:null,p_request_description:details,p_pickup_address:f.get("pickup_address"),p_pickup_latitude:Number(f.get("pickup_latitude")),p_pickup_longitude:Number(f.get("pickup_longitude")),p_delivery_address:f.get("delivery_address"),p_delivery_latitude:Number(f.get("delivery_latitude")),p_delivery_longitude:Number(f.get("delivery_longitude")),p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});
  if(error){msg("order-message","Impossible d’envoyer la demande. Vérifiez les champs et réessayez.");console.error(error);return;}
  msg("order-message","Demande envoyée ! Référence : "+(data?.[0]?.public_reference||"confirmée"));
  e.currentTarget.reset();pickupMarker?.remove();deliveryMarker?.remove();routeLine?.remove();pickupMarker=null;deliveryMarker=null;routeLine=null;
