@@ -203,3 +203,31 @@ body:not(.home-page) footer .brand{color:#fff}
 .reference-partner-strip{display:block;padding:21px}.reference-partner-strip h2{font-size:19px}.reference-partner-strip>a{display:inline-flex;margin-top:16px}
 .reference-footer{padding:20px 16px;flex-wrap:wrap}.reference-footer>span:last-child{width:100%}
 }
+
+
+/* Approved reference refinement: remove visual density on the public homepage only */
+.home-page .reference-main{max-width:1160px;padding-bottom:34px}
+.home-page .reference-hero{min-height:350px;padding-top:46px;padding-bottom:46px;gap:72px}
+.home-page .reference-hero-copy>p:not(.reference-kicker){max-width:440px;font-size:13px}
+.home-page .reference-route{margin-top:20px;margin-bottom:0;max-width:350px}
+.home-page .reference-booking{padding:22px;max-width:370px}
+.home-page .reference-booking>p:not(.reference-card-kicker){margin-bottom:12px}
+.home-page .reference-input{padding:8px 11px;margin:8px 0}
+.home-page .reference-services{padding:38px 0 38px}
+.home-page .reference-section-heading{margin-bottom:16px}
+.home-page .reference-service-card{min-height:150px;padding:18px}
+.home-page .reference-service-icon{margin-bottom:10px}
+.home-page .reference-service-card h3{font-size:15px}
+.home-page .reference-card-index{display:none}
+.home-page .reference-partner-strip{border-radius:0;margin:0 -24px;padding:22px max(calc((100vw - 1112px)/2),48px)}
+.home-page .reference-partner-strip h2{font-size:20px}
+.home-page .reference-footer{padding-top:17px;padding-bottom:17px}
+@media(max-width:760px){
+ .home-page .reference-hero{padding:30px 18px 25px;gap:18px}
+ .home-page .reference-hero h1{font-size:34px}
+ .home-page .reference-booking{padding:17px}
+ .home-page .reference-services{padding:28px 0}
+ .home-page .reference-service-card{min-height:125px}
+ .home-page .reference-partner-strip{margin:0 -15px;padding:20px 18px}
+ .home-page .reference-footer{padding:18px 16px;gap:10px}
+}
