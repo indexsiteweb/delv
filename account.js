@@ -301,7 +301,7 @@ async function loadCustomerTracking(){
  const {data,error}=await db.rpc("customer_active_order");
  if(error){host.textContent="Le suivi sera disponible dès que votre demande sera acceptée.";return;}
  const order=data?.[0];
- if(!order){host.textContent="Aucune commande acceptée pour le moment. Vos demandes en attente restent visibles dans Mes commandes.";return;}
+ if(!order){host.textContent="Aucune mission en cours. Retrouvez vos demandes terminées dans « Mes commandes ».";return;}
  host.replaceChildren();
  const heading=document.createElement("strong");heading.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(heading);
  const info=document.createElement("p");info.className="muted-copy";info.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(info);
@@ -311,7 +311,7 @@ async function loadCustomerTracking(){
  const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.status==="awaiting_customer_confirmation"?"Le prestataire a signalé la fin de la mission.":order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
  if(order.status==="awaiting_customer_confirmation"){
   const confirm=document.createElement("button");confirm.type="button";confirm.className="btn customer-confirm-order";confirm.textContent="Confirmer la réception";
-  confirm.addEventListener("click",async()=>{confirm.disabled=true;confirm.textContent="Confirmation…";const {error:confirmError}=await db.rpc("customer_confirm_order",{p_order_id:order.id});if(confirmError){confirm.disabled=false;confirm.textContent="Confirmer la réception";msg("order-message","Impossible de confirmer pour le moment. Réessayez.");return;}msg("order-message","Réception confirmée. Merci d’avoir utilisé MICHLET LOGISTIC.");await loadCustomerTracking();await loadCustomerOrders();});
+  confirm.addEventListener("click",async()=>{confirm.disabled=true;confirm.textContent="Confirmation…";const {error:confirmError}=await db.rpc("customer_confirm_order",{p_order_id:order.id});if(confirmError){confirm.disabled=false;confirm.textContent="Confirmer la réception";msg("order-message","Impossible de confirmer pour le moment. Réessayez.");return;}await loadCustomerTracking();await loadCustomerOrders();});
   host.append(confirm);
  }
 }
