@@ -153,7 +153,9 @@ async function loadProviderActiveOrder(){
  if(order.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+order.restaurant_name;host.append(rest);}
  const contact=document.createElement("p");contact.className="muted-copy";contact.textContent="Client : "+order.customer_name+" · "+order.customer_phone;host.append(contact);
  const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point GPS")+" → Destination : "+order.delivery_address;host.append(route);
- const next={confirmed:["heading_to_pickup","Je pars vers le point de prise en charge"],heading_to_pickup:["picked_up","J’ai pris en charge"],picked_up:["in_delivery","Démarrer le trajet"],in_delivery:["delivered","Terminer la mission"]}[order.status];
+ const pickupAction=order.service_type==="passenger_transport"?"Je pars vers le passager":order.service_type==="goods_transport"?"Je pars vers le chargement":order.delivery_kind==="food"?"Je pars au restaurant":order.delivery_kind==="shopping"?"Je pars au magasin":"Je pars récupérer le colis";
+ const pickedAction=order.service_type==="passenger_transport"?"Le passager est à bord":order.service_type==="goods_transport"?"Marchandise chargée":order.delivery_kind==="food"?"Repas récupéré":order.delivery_kind==="shopping"?"Achats récupérés":"Colis récupéré";
+ const next={confirmed:["heading_to_pickup",pickupAction],heading_to_pickup:["picked_up",pickedAction],picked_up:["in_delivery",order.service_type==="passenger_transport"?"Démarrer le trajet":order.service_type==="goods_transport"?"Démarrer le transport":"Démarrer la livraison"],in_delivery:["delivered","Terminer la mission"]}[order.status];
  if(next){const btn=document.createElement("button");btn.type="button";btn.className="btn";btn.textContent=next[1];btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Mise à jour…";const {error:updateError}=await db.rpc("provider_update_order_status",{p_order_id:order.id,p_new_status:next[0]});if(updateError){btn.disabled=false;btn.textContent=next[1];msg("online-message","Impossible de mettre à jour le statut. Réessayez.");return;}msg("online-message","Statut mis à jour : "+statusLabel(next[0],order));await loadProviderActiveOrder();});host.append(btn);}
  initProviderMap();const providerPos=providerMarker?providerMarker.getLatLng():null;const routeKey=order.id+":"+order.status+":"+(providerPos?providerPos.lat.toFixed(4)+","+providerPos.lng.toFixed(4):"no-gps");if(routeKey!==lastProviderRouteKey){lastProviderRouteKey=routeKey;await drawProviderActiveRoute(order);}lastProviderActiveId=order.id;
 }
@@ -193,8 +195,9 @@ function addOfferMap(card,o){
  const map=L.map(mapHost,{zoomControl:false,scrollWheelZoom:false,dragging:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false}).setView([o.pickup_latitude_approx,o.pickup_longitude_approx],10);
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
  const a=[o.pickup_latitude_approx,o.pickup_longitude_approx],b=[o.delivery_latitude_approx,o.delivery_longitude_approx];
- L.circleMarker(a,{radius:7,color:"#218a68",fillColor:"#35b88b",fillOpacity:1}).bindTooltip("Départ approximatif").addTo(map);
+ L.circleMarker(a,{radius:7,color:"#218a68",fillColor:"#35b88b",fillOpacity:1}).bindTooltip(o.delivery_kind==="food"?"Restaurant":"Départ approximatif").addTo(map);
  L.circleMarker(b,{radius:7,color:"#b77a17",fillColor:"#f4c957",fillOpacity:1}).bindTooltip("Destination approximative").addTo(map);
+ const legend=document.createElement("p");legend.className="offer-map-legend";legend.textContent=(o.delivery_kind==="food"?"● Restaurant":"● Départ approximatif")+"   ◆ Destination approximative";card.append(legend);
  map.fitBounds([a,b],{padding:[18,18]});providerOfferMaps.push(map);setTimeout(()=>map.invalidateSize(),180);
 }
 async function loadProviderOrders(){
