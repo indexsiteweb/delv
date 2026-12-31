@@ -61,10 +61,10 @@ function requestCustomerLocation(silent=false){
  },err=>{
   customerGpsPosition=null;
   const message=err.code===1
-   ?"Autorisation refusée. Activez la localisation pour ce site dans les réglages du navigateur, puis réessayez."
+   ?"Autorisation refusée. Autorisez la localisation pour ce site dans les réglages du navigateur, puis appuyez sur « Obtenir ma position GPS »."
    :err.code===2
-    ?"Position GPS indisponible. Activez le GPS et vérifiez le signal, puis réessayez."
-    :"La recherche GPS a expiré. Réessayez dans un endroit où le signal est meilleur.";
+    ?"Localisation du téléphone désactivée ou position indisponible. Activez « Service de localisation / Localisation » dans les réglages de votre iPhone, autorisez Safari ou Chrome à y accéder, puis réessayez."
+    :"La recherche GPS a expiré. Vérifiez que les Services de localisation du téléphone sont activés et que le signal est disponible, puis réessayez.";
   updateCustomerLocationStatus(message,false);
   msg("map-selection-status","La position GPS est obligatoire avant l’envoi.");
  },{enableHighAccuracy:true,maximumAge:0,timeout:25000});
