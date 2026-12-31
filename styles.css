@@ -503,3 +503,32 @@ body:not(.home-page) footer .brand{color:#fff}
 .app-client .customer-location-status.is-error{border-color:#efc6c6;background:#fff3f3;color:#9a3434}
 .app-client .submit-order:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
 .app-client .account-form input[readonly]{background:#f4f4fa;color:#45456a}
+
+
+/* Mobile booking map controls: prevent narrow, vertically wrapped buttons */
+@media(max-width:760px){
+  .app-client .map-picker-actions{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px!important;
+    align-items:stretch!important;
+  }
+  .app-client .map-picker-actions .btn{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:48px!important;
+    padding:10px 8px!important;
+    justify-content:center!important;
+    align-items:center!important;
+    text-align:center!important;
+    white-space:normal!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+    line-height:1.25!important;
+    font-size:12px!important;
+    font-weight:800!important;
+    border-radius:11px!important;
+  }
+  .app-client #use-my-location{grid-column:1/-1!important}
+}
