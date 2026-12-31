@@ -509,9 +509,9 @@ if(page==="customer"&&$("#order-form")){
   descriptionTitle.firstChild.textContent=kind.value==="food"?"Que souhaitez-vous commander ?":kind.value==="parcel"?"Description du colis":"Liste des courses / achats";
   description.placeholder=kind.value==="food"?"Ex. : pizza, sandwich, boissons…":kind.value==="parcel"?"Décrivez le colis à récupérer…":"Décrivez les achats à effectuer…";
  }
- document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>{setService(btn.dataset.serviceChoice);const panel=$(".booking-panel");if(panel)panel.hidden=false;const form=$("#order-form");if(form){form.scrollIntoView({behavior:"smooth",block:"start"});const first=form.querySelector("#request-description");if(first)setTimeout(()=>first.focus({preventScroll:true}),450);}}));
+ document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>{location.href="./client-commande.html?service="+encodeURIComponent(btn.dataset.serviceChoice);}));
  serviceSelect.addEventListener("change",()=>setService(serviceSelect.value));kind.addEventListener("change",setDeliveryKind);
- setService("delivery");setDeliveryKind();
+ const requestedService=new URLSearchParams(location.search).get("service");setService(["delivery","passenger_transport","goods_transport"].includes(requestedService)?requestedService:"delivery");setDeliveryKind();
 }
 $("#logout")?.addEventListener("click",async()=>{stopLocationWatch();if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();location.reload();});
 if(page==="provider")$("#online-toggle")?.addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();loadProviderActiveOrder();}});
