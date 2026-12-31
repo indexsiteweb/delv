@@ -86,13 +86,16 @@ function openLocationMap(kind) {
   toggle.textContent = container.hidden ? "⌖ Choisir sur la carte" : "Fermer la carte";
   if (container.hidden) return;
   if (!locationMaps[kind]) {
-    const map = L.map(container, {scrollWheelZoom:false}).setView(serviceAreaCenter, 13);
+    const savedLat = Number(form.elements[kind + "_latitude"].value);
+    const savedLon = Number(form.elements[kind + "_longitude"].value);
+    const hasSavedPoint = Number.isFinite(savedLat) && Number.isFinite(savedLon) && form.elements[kind + "_latitude"].value !== "" && form.elements[kind + "_longitude"].value !== "";
+    const map = L.map(container, {scrollWheelZoom:false}).setView(hasSavedPoint ? [savedLat, savedLon] : serviceAreaCenter, hasSavedPoint ? 17 : 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
     }).addTo(map);
     map.on("click", event => chooseLocation(kind, event.latlng));
-    locationMaps[kind] = {map, marker:null};
+    locationMaps[kind] = {map, marker:hasSavedPoint ? L.marker([savedLat, savedLon]).addTo(map) : null};
   }
   setTimeout(() => locationMaps[kind].map.invalidateSize(), 120);
 }
@@ -127,5 +130,15 @@ document.querySelectorAll("[data-location]").forEach(button => {
         : "Position indisponible. Choisissez sur la carte ou saisissez l'adresse.";
       button.disabled = false;
     }, {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  });
+});
+
+// If an address is edited manually after map selection, discard stale coordinates.
+["pickup","delivery"].forEach(kind => {
+  form.elements[kind + "_address"].addEventListener("input", () => {
+    form.elements[kind + "_latitude"].value = "";
+    form.elements[kind + "_longitude"].value = "";
+    const state = locationMaps[kind];
+    if (state && state.marker) { state.map.removeLayer(state.marker); state.marker = null; }
   });
 });
