@@ -586,7 +586,15 @@ if(page==="customer")$("#order-form")?.addEventListener("submit",async e=>{
  if(service!=="passenger_transport"&&(!f.get("delivery_latitude")||!f.get("delivery_longitude"))){
   msg("order-message","Votre position GPS n’a pas été ajoutée. Réessayez la localisation.");return;
  }
- let details=String(f.get("request_description")||"").trim();
+ const descriptionText=String(f.get("request_description")||"").trim();
+ if(descriptionText.length<3){msg("order-message","Ajoutez quelques détails à votre demande.");return;}
+ if(service==="delivery"&&!["food","parcel","shopping"].includes(kind)){msg("order-message","Choisissez le type de livraison.");return;}
+ if(service==="delivery"&&kind==="food"&&restaurantName.length<2){msg("order-message","Indiquez le nom du restaurant.");return;}
+ if(!asap){
+  const requestedDate=String(f.get("requested_date")||""),requestedTime=String(f.get("requested_time")||"");
+  if(!requestedDate||!requestedTime||new Date(requestedDate+"T"+requestedTime+":00").getTime()<Date.now()-60000){msg("order-message","Choisissez une date et une heure futures, ou activez « Dès que possible ».");return;}
+ }
+ let details=descriptionText;
  if(service==="delivery")details="["+({food:"REPAS",parcel:"COLIS",shopping:"COURSES"}[kind]||"LIVRAISON")+"] "+(kind==="food"?"Restaurant : "+restaurantName+" · ":"")+details;
  msg("order-message","Envoi en cours…");
  const {data,error}=await db.rpc("submit_service_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:service,p_delivery_kind:service==="delivery"?kind:null,p_restaurant_name:service==="delivery"&&kind==="food"?restaurantName:null,p_request_description:details,p_pickup_address:String(f.get("pickup_address")||"").trim()||null,p_pickup_latitude:f.get("pickup_latitude")?Number(f.get("pickup_latitude")):null,p_pickup_longitude:f.get("pickup_longitude")?Number(f.get("pickup_longitude")):null,p_delivery_address:f.get("delivery_address"),p_delivery_latitude:f.get("delivery_latitude")?Number(f.get("delivery_latitude")):null,p_delivery_longitude:f.get("delivery_longitude")?Number(f.get("delivery_longitude")):null,p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});
