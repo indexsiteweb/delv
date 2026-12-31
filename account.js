@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
-let customerGpsPosition=null;let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null,testCustomerMarker=null,testRouteLine=null;
+let customerGpsPosition=null;let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,providerAccuracyCircle=null,watchId=null,lastPositionWrite=0,customerTrackingMap=null,customerProviderMarker=null,customerPickupMarker=null,customerDeliveryMarker=null,customerTrackingRoute=null,providerPickupMarker=null,providerDeliveryMarker=null,providerRouteLine=null,refreshTimer=null,lastCustomerTrackingId=null,lastProviderActiveId=null,lastCustomerRouteKey=null,lastProviderRouteKey=null,providerOfferMaps=[],providerOfferSignature=null,realtimeChannel=null,testCustomerMarker=null,testRouteLine=null;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repas",parcel:"Livraison de colis",shopping:"Livraison de courses"})[kind]||"Livraison";return ({passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",delivered:type==="passenger_transport"?"Passager arrivé":type==="goods_transport"?"Marchandise déchargée":kind==="food"?"Repas livré":kind==="parcel"?"Colis livré":"Livraison terminée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
@@ -142,21 +142,26 @@ async function testFiveKmRoute(){
 }
 function stopLocationWatch(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}msg("location-message","Position non partagée.");}
 async function saveProviderPosition(pos){
- const now=Date.now();if(now-lastPositionWrite<12000)return;lastPositionWrite=now;
  const {latitude,longitude,accuracy}=pos.coords;
- if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(accuracy)){msg("location-message","Lecture GPS invalide. Nouvelle tentative en cours…");return;}
- if(accuracy>100){msg("location-message","Signal GPS trop imprécis (±"+Math.round(accuracy)+" m). Attendez une meilleure précision ou rapprochez-vous d’un espace dégagé.");return;}
+ if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(accuracy)||latitude < -90||latitude > 90||longitude < -180||longitude > 180){msg("location-message","Lecture GPS invalide. Nouvelle tentative en cours…");return;}
+ if(accuracy>100){msg("location-message","Signal GPS faible (±"+Math.round(accuracy)+" m). Activez la localisation précise et rapprochez-vous d’un espace dégagé.");return;}
+ initProviderMap();
+ if(providerMarker){providerMarker.setLatLng([latitude,longitude]);}else{providerMarker=L.marker([latitude,longitude]).bindPopup("Ma position GPS").addTo(providerMap);providerMap.setView([latitude,longitude],16);}
+ if(providerAccuracyCircle){providerAccuracyCircle.setLatLng([latitude,longitude]);providerAccuracyCircle.setRadius(Math.max(accuracy,5));}
+ else{providerAccuracyCircle=L.circle([latitude,longitude],{radius:Math.max(accuracy,5),color:"#2877d4",weight:1,fillColor:"#2877d4",fillOpacity:.10}).addTo(providerMap);}
+ // La position du marqueur suit chaque bonne lecture GPS, mais l’écriture réseau reste limitée pour économiser la batterie.
+ const now=Date.now();
+ if(!testCustomerMarker)msg("location-message","Précision GPS actuelle : ±"+Math.round(accuracy)+" m. "+(accuracy<=20?"Très bonne":accuracy<=50?"Bonne":"Moyenne")+" — cercle bleu = marge d’erreur estimée.");
+ if(now-lastPositionWrite<8000)return;
+ lastPositionWrite=now;
  const {data:{user}}=await db.auth.getUser();if(!user)return;
  const {error}=await db.from("provider_locations").upsert({provider_user_id:user.id,latitude,longitude,accuracy_m:accuracy,updated_at:new Date().toISOString()},{onConflict:"provider_user_id"});
- if(error){msg("location-message","Impossible d’actualiser votre position. Vérifiez les autorisations.");return;}
- initProviderMap();if(providerMarker){providerMarker.setLatLng([latitude,longitude]);}else{providerMarker=L.marker([latitude,longitude]).addTo(providerMap);providerMap.setView([latitude,longitude],16);}
- // Ne pas recentrer la carte à chaque lecture GPS : cela masquait le point test et empêchait le suivi manuel.
- if(!testCustomerMarker)msg("location-message","GPS précis : ±"+Math.round(accuracy)+" m. Position actualisée.");
+ if(error){msg("location-message","Impossible d’actualiser votre position partagée. Vérifiez la connexion.");return;}
 }
 function startLocationWatch(){
  if(!navigator.geolocation){msg("location-message","La géolocalisation n’est pas disponible sur cet appareil.");return;}
  initProviderMap();msg("location-message","En attente de l’autorisation de localisation…");
- watchId=navigator.geolocation.watchPosition(saveProviderPosition,err=>{const text=err.code===1?"Autorisation refusée. Autorisez la localisation pour partager votre position.":"Position GPS indisponible. Vérifiez le signal et réessayez.";msg("location-message",text);},{enableHighAccuracy:true,maximumAge:8000,timeout:20000});
+ watchId=navigator.geolocation.watchPosition(saveProviderPosition,err=>{const text=err.code===1?"Autorisation refusée. Autorisez la localisation précise pour partager votre position.":err.code===3?"Le GPS met du temps à répondre. Sortez à l’extérieur et attendez une nouvelle lecture.":"Position GPS indisponible. Vérifiez les services de localisation et réessayez.";msg("location-message",text);},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 }
 
 function initCustomerTrackingMap(){
@@ -264,8 +269,8 @@ async function drawProviderActiveRoute(order){
  if(visible.length){providerMap.invalidateSize();providerMap.fitBounds(L.featureGroup(visible).getBounds().pad(.2));}
  const googleTarget=target||(deliveryExists?L.latLng(deliveryLat,deliveryLng):null);
  let nav=$("#provider-google-navigation");
- if(!nav&&host){nav=document.createElement("a");nav.id="provider-google-navigation";nav.className="btn secondary";nav.target="_blank";nav.rel="noopener noreferrer";nav.textContent="Naviguer avec Google Maps";host.append(nav);}
- if(nav&&googleTarget)nav.href="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(current.lat+","+current.lng)+"&destination="+encodeURIComponent(googleTarget.lat+","+googleTarget.lng)+"&travelmode=driving";
+ if(!nav&&host){nav=document.createElement("a");nav.id="provider-google-navigation";nav.className="btn secondary";nav.target="_blank";nav.rel="noopener noreferrer";nav.textContent="Démarrer la navigation Google Maps";host.append(nav);}
+ if(nav&&googleTarget)nav.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(googleTarget.lat+","+googleTarget.lng)+"&travelmode=driving&dir_action=navigate";
  if(!target){
   if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}
   if(statusNode)statusNode.textContent=pickupPending?"Le point de retrait n’est pas encore défini. Les positions GPS disponibles sont affichées ; confirmez le lieu de retrait avec le client.":"Les coordonnées de la destination ne sont pas disponibles.";
