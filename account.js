@@ -232,7 +232,7 @@ function enhanceOrderForm(){
  [schedule,asap].forEach(n=>n&&panels[2].append(n));
  form.insertBefore(intro,form.firstChild);form.insertBefore(flow,intro.nextSibling);
  const nav=document.createElement("div");nav.className="ml-booking-nav";
- const back=document.createElement("button");back.type="button";back.className="btn secondary ml-booking-back";back.textContent="رجوع";
+ const back=document.createElement("button");back.type="button";back.className="btn secondary ml-booking-back";back.textContent="Retour";
  const next=document.createElement("button");next.type="button";next.className="btn ml-booking-next";next.textContent="متابعة ←";
  nav.append(back,next);form.insertBefore(nav,submit);
  const dots=steps.map((s,i)=>{const d=document.createElement("button");d.type="button";d.className="ml-booking-progress-step";d.innerHTML='<span>'+s[0]+'</span><b>'+s[1]+'</b>';d.addEventListener("click",()=>{if(i<activeStep)showStep(i);});bar.append(d);return d;});
@@ -246,7 +246,7 @@ function enhanceOrderForm(){
   next.textContent=index===1?"Vérifier les lieux →":"Continuer →";
   nav.classList.toggle("is-final",index===2);
   if(message)message.textContent="";
-  if(index===1&&window.customerMap)setTimeout(()=>customerMap.invalidateSize(),120);
+  if(index===1&&typeof customerMap!=="undefined"&&customerMap)setTimeout(()=>customerMap.invalidateSize(),120);
   if(index===2){
    const summary=form.querySelector(".ml-booking-summary");
    if(summary)summary.remove();
