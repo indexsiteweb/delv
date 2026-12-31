@@ -14,6 +14,12 @@ function serviceLabel(v,kind){if(v==="delivery")return ({food:"Livraison de repa
 function statusLabel(v,order){const type=order?.service_type,kind=order?.delivery_kind;const stages={confirmed:"Demande acceptée",heading_to_pickup:type==="passenger_transport"?"En route vers le passager":type==="goods_transport"?"En route vers le chargement":"En route vers le point de retrait",picked_up:type==="passenger_transport"?"Passager à bord":type==="goods_transport"?"Marchandise chargée":kind==="food"?"Repas récupéré":kind==="parcel"?"Colis récupéré":"Achats récupérés",in_delivery:type==="passenger_transport"?"Trajet en cours":type==="goods_transport"?"Transport en cours":"En cours de livraison",awaiting_customer_confirmation:"En attente de confirmation du client",delivered:type==="passenger_transport"?"Réception confirmée":type==="goods_transport"?"Réception confirmée":kind==="food"?"Repas reçu":kind==="parcel"?"Colis reçu":"Livraison confirmée",pending:"En attente",cancelled:"Annulée"};return stages[v]||v;}
 function orderTypeLabel(o){return serviceLabel(o.service_type,o.delivery_kind);}
 function makeCard(title,details,status,order){const card=document.createElement("article");card.className="account-card";card.style.cssText="padding:16px;margin:12px 0;border:1px solid #e7e7e7;border-radius:14px;background:#fff";const h=document.createElement("strong");h.textContent=title;card.append(h);const p=document.createElement("p");p.className="muted-copy";p.textContent=details;card.append(p);if(status){const s=document.createElement("span");s.className="eyebrow";s.textContent=statusLabel(status,order);card.append(s);}return card;}
+function hasValidCoordinatePair(prefix){
+ const lat=$("#"+prefix+"-latitude")?.value,lng=$("#"+prefix+"-longitude")?.value;
+ if(lat===null||lat===undefined||lat===""||lng===null||lng===undefined||lng==="")return false;
+ const a=Number(lat),b=Number(lng);
+ return Number.isFinite(a)&&Number.isFinite(b)&&a>=-90&&a<=90&&b>=-180&&b<=180;
+}
 function customerGpsTarget(){
  return $("#service-type")?.value==="passenger_transport"?"pickup":"delivery";
 }
@@ -278,7 +284,7 @@ function enhanceOrderForm(){
   if(activeKey==="details"&&$("#request-description").value.trim().length<3){msg("order-message","Ajoutez quelques détails sur votre demande.");$("#request-description").focus();return false;}
   if(activeKey==="location"){
    const target=service==="passenger_transport"?"pickup":"delivery";
-   if(!customerGpsPosition||!$("#"+target+"-latitude").value||!$("#"+target+"-longitude").value){msg("order-message","Votre position GPS précise est obligatoire. Actualisez votre position puis réessayez.");requestCustomerLocation(false);return false;}
+   if(!customerGpsPosition||!hasValidCoordinatePair(target)){msg("order-message","Votre position GPS précise est obligatoire. Actualisez votre position puis réessayez.");requestCustomerLocation(false);return false;}
    if(service==="passenger_transport"&&!$("#delivery-address").value.trim()){msg("order-message","Saisissez votre destination.");$("#delivery-address").focus();return false;}
    if(service==="passenger_transport"&&!await geocodeOrderAddress("delivery"))return false;
    if($("#pickup-address").value.trim()&&!await geocodeOrderAddress("pickup"))return false;
@@ -575,7 +581,7 @@ if(page==="customer")$("#use-my-location")?.addEventListener("click",()=>request
 if(page==="customer")$("#order-form")?.addEventListener("submit",async e=>{
  e.preventDefault();let f=new FormData(e.currentTarget);const asap=f.get("is_asap")==="on",service=f.get("service_type"),kind=f.get("delivery_kind"),restaurantName=String(f.get("restaurant_name")||"").trim();
  const gpsTarget=service==="passenger_transport"?"pickup":"delivery";
- if(!customerGpsPosition||!f.get(gpsTarget+"_latitude")||!f.get(gpsTarget+"_longitude")){
+ if(!customerGpsPosition||!hasValidCoordinatePair(gpsTarget)){
   msg("order-message","Votre position GPS est obligatoire. Appuyez sur « Obtenir ma position GPS » et autorisez l’accès à la localisation.");requestCustomerLocation(false);return;
  }
  if(service==="passenger_transport"&&!String(f.get("delivery_address")||"").trim()){
@@ -584,7 +590,7 @@ if(page==="customer")$("#order-form")?.addEventListener("submit",async e=>{
  if(service==="passenger_transport"&&!await geocodeOrderAddress("delivery"))return;
  if(String(f.get("pickup_address")||"").trim()&&(!f.get("pickup_latitude")||!f.get("pickup_longitude"))&&!await geocodeOrderAddress("pickup"))return;
  f=new FormData(e.currentTarget);
- if(service!=="passenger_transport"&&(!f.get("delivery_latitude")||!f.get("delivery_longitude"))){
+ if(service!=="passenger_transport"&&!hasValidCoordinatePair("delivery")){
   msg("order-message","Votre position GPS n’a pas été ajoutée. Réessayez la localisation.");return;
  }
  const descriptionText=String(f.get("request_description")||"").trim();
