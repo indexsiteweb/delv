@@ -215,9 +215,9 @@ function enhanceOrderForm(){
   const head=document.createElement("div");head.className="ml-booking-step-heading";head.innerHTML='<span>'+s[0]+'</span><div><b>'+["Quel service souhaitez-vous ?","Où se déroule le service ?","Quand souhaitez-vous le service ?"][i]+'</b><small>'+["Choisissez une catégorie et donnez les détails utiles.","Votre position GPS est nécessaire pour envoyer la demande.","Vérifiez les informations avant de confirmer."][i]+'</small></div>';
   panel.append(head);flow.append(panel);return panel;
  });
- const service=form.querySelector(".service-select-label"),kind=form.querySelector("#delivery-kind-wrap"),restaurant=form.querySelector("#restaurant-fields"),description=form.querySelector("#request-description-label"),route=form.querySelector(".route-fields"),map=form.querySelector(".map-picker"),schedule=form.querySelector(".schedule-row"),asap=form.querySelector(".asap-check"),submit=form.querySelector(".submit-order"),message=form.querySelector("#order-message");
+ const service=form.querySelector(".service-select-label"),kind=form.querySelector("#delivery-kind-wrap"),restaurant=form.querySelector("#restaurant-fields"),description=form.querySelector("#request-description-label"),route=form.querySelector(".route-fields"),gps=form.querySelector(".customer-gps-card"),schedule=form.querySelector(".schedule-row"),asap=form.querySelector(".asap-check"),submit=form.querySelector(".submit-order"),message=form.querySelector("#order-message");
  [service,kind,restaurant,description].forEach(n=>n&&panels[0].append(n));
- [route,map].forEach(n=>n&&panels[1].append(n));
+ [route,gps].forEach(n=>n&&panels[1].append(n));
  [schedule,asap].forEach(n=>n&&panels[2].append(n));
  form.insertBefore(intro,form.firstChild);form.insertBefore(flow,intro.nextSibling);
  const nav=document.createElement("div");nav.className="ml-booking-nav";
