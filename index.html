@@ -23,9 +23,56 @@
     <div class="how-card"><div class="how-icon">✨</div><div><b>Simple comme bonjour</b><p>Décrivez votre besoin, indiquez l’adresse et nous vous rappelons pour confirmer votre commande.</p></div></div>
   </section>
 
-  <section id="commande" class="section order-section">
-    <div class="section-heading"><p class="eyebrow">NOUVELLE COMMANDE</p><h2>Passer une commande</h2><p>Quelques informations suffisent. Aucun compte nécessaire.</p></div>
-    <form id="order-form" class="panel">
+
+  <section id="comptes" class="section auth-section">
+    <div class="section-heading"><p class="eyebrow">REJOIGNEZ MICHLET</p><h2>Choisissez votre espace</h2><p>Les comptes Client et Prestataire sont séparés et disposent de leurs propres accès.</p></div>
+    <div class="account-grid">
+      <article class="account-card">
+        <div class="account-card-icon">🛍️</div><h3>Espace Client</h3><p>Créez un compte pour publier et suivre vos demandes.</p>
+        <form id="customer-signup-form" class="account-form">
+          <label>Nom complet<input name="full_name" required minlength="2" maxlength="100" autocomplete="name"></label>
+          <label>Téléphone<input name="phone" required type="tel" minlength="6" maxlength="30" autocomplete="tel" placeholder="0X XX XX XX XX"></label>
+          <label>Email<input name="email" required type="email" autocomplete="email"></label>
+          <label>Mot de passe<input name="password" required type="password" minlength="8" autocomplete="new-password"></label>
+          <button class="btn" type="submit">Créer mon compte Client</button><p class="message" id="customer-signup-message" aria-live="polite"></p>
+        </form>
+        <div class="account-divider">Déjà inscrit ?</div>
+        <form id="customer-login-form" class="account-form login-form">
+          <label>Email<input name="email" required type="email" autocomplete="username"></label><label>Mot de passe<input name="password" required type="password" autocomplete="current-password"></label>
+          <button class="btn secondary" type="submit">Connexion Client</button><p class="message" id="customer-login-message" aria-live="polite"></p>
+        </form>
+      </article>
+      <article class="account-card provider-card">
+        <div class="account-card-icon">🚚</div><h3>Espace Prestataire</h3><p>Inscrivez-vous pour proposer vos services et recevoir des missions.</p>
+        <form id="provider-signup-form" class="account-form">
+          <label>Nom complet<input name="full_name" required minlength="2" maxlength="100" autocomplete="name"></label>
+          <label>Téléphone<input name="phone" required type="tel" minlength="6" maxlength="30" autocomplete="tel" placeholder="0X XX XX XX XX"></label>
+          <label>Email<input name="email" required type="email" autocomplete="email"></label>
+          <label>Mot de passe<input name="password" required type="password" minlength="8" autocomplete="new-password"></label>
+          <label>Votre véhicule<select name="vehicle_type" required><option value="">Choisir</option><option value="motorcycle">Moto</option><option value="car">Voiture</option><option value="van">Fourgonnette</option><option value="truck">Camion</option></select></label>
+          <fieldset class="service-checks"><legend>Services proposés</legend>
+            <label><input type="checkbox" name="service_types" value="delivery"> Livraison & courses</label>
+            <label><input type="checkbox" name="service_types" value="passenger_transport"> Transport de personnes</label>
+            <label><input type="checkbox" name="service_types" value="goods_transport"> Transport de marchandises</label>
+          </fieldset>
+          <button class="btn" type="submit">Devenir Prestataire</button><p class="message" id="provider-signup-message" aria-live="polite"></p>
+        </form>
+        <div class="account-divider">Déjà inscrit ?</div>
+        <form id="provider-login-form" class="account-form login-form">
+          <label>Email<input name="email" required type="email" autocomplete="username"></label><label>Mot de passe<input name="password" required type="password" autocomplete="current-password"></label>
+          <button class="btn secondary" type="submit">Connexion Prestataire</button><p class="message" id="provider-login-message" aria-live="polite"></p>
+        </form>
+      </article>
+    </div>
+    <div id="account-workspace" class="panel account-workspace" hidden>
+      <div class="dash-head"><div><p class="eyebrow">MON ESPACE</p><h3 id="workspace-title">Bienvenue</h3></div><button id="account-logout" class="btn secondary" type="button">Déconnexion</button></div>
+      <div id="customer-workspace" hidden><p>Votre compte Client est actif. Vous pouvez maintenant créer vos demandes et consulter votre espace.</p></div>
+      <div id="provider-workspace" hidden><p id="provider-approval-note" class="notice">Votre profil Prestataire est en attente de validation par MICHLET LOGISTIC. Vous pourrez passer En ligne après validation.</p><label class="online-switch"><input id="provider-online-toggle" type="checkbox" disabled> <span>Je suis En ligne et disponible</span></label><p id="provider-online-message" class="message" aria-live="polite"></p></div>
+    </div>
+  </section>
+\n  <section id="commande" class="section order-section">
+    <div class="section-heading"><p class="eyebrow">NOUVELLE COMMANDE</p><h2>Passer une commande</h2><p>Connectez-vous avec un compte Client pour envoyer une demande.</p></div>
+    <form id="order-form" class="panel" hidden>
       <div class="form-grid">
         <label class="wide">Que pouvons-nous faire pour vous ?<select name="service_type" required><option value="achat">🛍️ Achat — faire une course</option><option value="transport">📦 Transport — déplacer un colis</option><option value="autre">✨ Autre demande</option></select></label>
         <label>Votre nom<input name="customer_name" required minlength="2" maxlength="100" placeholder="Nom et prénom"></label>
@@ -56,7 +103,7 @@
     <div id="dashboard" hidden><div class="dash-head"><h3>Commandes reçues</h3><button id="logout" class="btn secondary">Déconnexion</button></div><div id="orders-list"></div><div class="panel settings"><h3>Tarification (DZD)</h3><p>À renseigner avant d’afficher des estimations publiques.</p><form id="pricing-form" class="form-grid"><label>Prix de base<input name="base_fee_dzd" type="number" min="0" step="1" required></label><label>Prix par km<input name="per_km_fee_dzd" type="number" min="0" step="1" required></label><label>Minimum<input name="minimum_fee_dzd" type="number" min="0" step="1" required></label><button class="btn" type="submit">Enregistrer</button></form><p id="pricing-message" class="message"></p></div></div>
   </section>
 </main>
-<nav class="bottom-nav" aria-label="Navigation principale"><a class="nav-item active" href="#accueil"><span>⌂</span><small>Accueil</small></a><a class="nav-item" href="#services"><span>▦</span><small>Services</small></a><a class="nav-order" href="#commande"><span>＋</span><small>Commander</small></a><a class="nav-item" href="#suivi"><span>▤</span><small>Suivi</small></a><a class="nav-item" href="#admin"><span>♙</span><small>Compte</small></a></nav>
+<nav class="bottom-nav" aria-label="Navigation principale"><a class="nav-item active" href="#accueil"><span>⌂</span><small>Accueil</small></a><a class="nav-item" href="#services"><span>▦</span><small>Services</small></a><a class="nav-order" href="#commande"><span>＋</span><small>Commander</small></a><a class="nav-item" href="#suivi"><span>▤</span><small>Suivi</small></a><a class="nav-item" href="#comptes"><span>♙</span><small>Compte</small></a></nav>
 <footer><span class="brand"><span class="brand-mark">M</span> MICHLET LOGISTIC</span><span>Service local · Aïn El Hammam, Algérie</span></footer>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="./app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="./app.js?v=accounts1"></script>
 </body></html>
