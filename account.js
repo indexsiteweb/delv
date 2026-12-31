@@ -144,12 +144,21 @@ function initCustomerTrackingMap(){
  setTimeout(()=>customerTrackingMap.invalidateSize(),200);
 }
 function drawCustomerTrackingRoute(order){
- if(!customerTrackingMap||!order)return;const points=[];
- if(Number.isFinite(order.provider_latitude)&&Number.isFinite(order.provider_longitude))points.push([order.provider_latitude,order.provider_longitude]);
- if(!["picked_up","in_delivery","delivered"].includes(order.status)&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude))points.push([order.pickup_latitude,order.pickup_longitude]);
- if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude))points.push([order.delivery_latitude,order.delivery_longitude]);
- if(points.length<2)return;const coords=points.map(p=>p[1]+","+p[0]).join(";");
- fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false").then(r=>r.json()).then(data=>{if(!data.routes?.[0])return;if(customerTrackingRoute)customerTrackingRoute.remove();customerTrackingRoute=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(customerTrackingMap);customerTrackingMap.fitBounds(customerTrackingRoute.getBounds(),{padding:[24,24]});}).catch(()=>{});
+ if(!customerTrackingMap||!order)return;
+ const coord=v=>{const n=Number(v);return Number.isFinite(n)?n:null;};
+ const providerLat=coord(order.provider_latitude),providerLng=coord(order.provider_longitude);
+ const pickupLat=coord(order.pickup_latitude),pickupLng=coord(order.pickup_longitude);
+ const deliveryLat=coord(order.delivery_latitude),deliveryLng=coord(order.delivery_longitude);
+ const points=[];
+ if(providerLat!==null&&providerLng!==null)points.push([providerLat,providerLng]);
+ if(!["picked_up","in_delivery","delivered"].includes(order.status)&&pickupLat!==null&&pickupLng!==null)points.push([pickupLat,pickupLng]);
+ if(deliveryLat!==null&&deliveryLng!==null)points.push([deliveryLat,deliveryLng]);
+ if(points.length<2){if(customerTrackingRoute){customerTrackingRoute.remove();customerTrackingRoute=null;}return;}
+ const coords=points.map(p=>p[1]+","+p[0]).join(";");
+ fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false")
+  .then(r=>{if(!r.ok)throw new Error("routing unavailable");return r.json();})
+  .then(data=>{if(!data.routes?.[0])throw new Error("no route");if(customerTrackingRoute)customerTrackingRoute.remove();customerTrackingRoute=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:1}}).addTo(customerTrackingMap);customerTrackingMap.invalidateSize();customerTrackingMap.fitBounds(customerTrackingRoute.getBounds(),{padding:[28,28]});})
+  .catch(()=>{});
 }
 async function loadCustomerTracking(){
  const host=$("#customer-active-order-info");if(!host)return;
@@ -164,18 +173,24 @@ async function loadCustomerTracking(){
  if(order.provider_phone){const phone=document.createElement("a");phone.href="tel:"+order.provider_phone.replace(/[^+0-9]/g,"");phone.className="tracking-call";phone.textContent="Appeler le prestataire";host.append(phone);}
  const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
  initCustomerTrackingMap();
- if(customerTrackingMap){
-  if(Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude)){
-   const p=[order.pickup_latitude,order.pickup_longitude];if(customerPickupMarker)customerPickupMarker.setLatLng(p);else customerPickupMarker=L.circleMarker(p,{radius:7,color:"#279b70",fillColor:"#279b70",fillOpacity:1}).addTo(customerTrackingMap);
-  }
-  if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude)){
-   const p=[order.delivery_latitude,order.delivery_longitude];if(customerDeliveryMarker)customerDeliveryMarker.setLatLng(p);else customerDeliveryMarker=L.marker(p).addTo(customerTrackingMap);
-  }
-  if(Number.isFinite(order.provider_latitude)&&Number.isFinite(order.provider_longitude)){
-   const p=[order.provider_latitude,order.provider_longitude];if(customerProviderMarker)customerProviderMarker.setLatLng(p);else customerProviderMarker=L.marker(p).bindPopup("Votre prestataire").addTo(customerTrackingMap);
-  }
-  const routeKey=order.id+":"+(order.provider_location_updated_at||"no-provider-fix")+":"+order.status;if(routeKey!==lastCustomerRouteKey){lastCustomerRouteKey=routeKey;lastCustomerTrackingId=order.id;drawCustomerTrackingRoute(order);}
- }
+ if(!customerTrackingMap)return;
+ const coord=v=>{const n=Number(v);return Number.isFinite(n)?n:null;};
+ const putMarker=(existing,lat,lng,label)=>{
+  if(lat===null||lng===null){if(existing)customerTrackingMap.removeLayer(existing);return null;}
+  const point=[lat,lng];
+  if(existing){existing.setLatLng(point);return existing;}
+  return L.marker(point).bindPopup(label).addTo(customerTrackingMap);
+ };
+ const pickupLat=coord(order.pickup_latitude),pickupLng=coord(order.pickup_longitude);
+ const deliveryLat=coord(order.delivery_latitude),deliveryLng=coord(order.delivery_longitude);
+ const providerLat=coord(order.provider_latitude),providerLng=coord(order.provider_longitude);
+ customerPickupMarker=putMarker(customerPickupMarker,pickupLat,pickupLng,"Point de retrait");
+ customerDeliveryMarker=putMarker(customerDeliveryMarker,deliveryLat,deliveryLng,"Votre position / destination");
+ customerProviderMarker=putMarker(customerProviderMarker,providerLat,providerLng,"Votre prestataire");
+ const visible=[customerProviderMarker,customerPickupMarker,customerDeliveryMarker].filter(Boolean);
+ if(visible.length){customerTrackingMap.invalidateSize();customerTrackingMap.fitBounds(L.featureGroup(visible).getBounds().pad(.2));}
+ const routeKey=order.id+":"+String(order.provider_location_updated_at||"no-provider-fix")+":"+order.status+":"+providerLat+","+providerLng;
+ if(routeKey!==lastCustomerRouteKey){lastCustomerRouteKey=routeKey;lastCustomerTrackingId=order.id;drawCustomerTrackingRoute(order);}
 }
 async function drawProviderActiveRoute(order){
  if(!providerMap||!order)return;
