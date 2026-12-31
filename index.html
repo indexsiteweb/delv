@@ -1,9 +1,62 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f36b21"><meta name="description" content="MICHLET LOGISTIC — livraison, achats et transport de colis dans la daïra d'Aïn El Hammam."><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><title>MICHLET LOGISTIC</title></head>
-<body><header class="top"><a class="brand" href="./"><span class="brand-mark">M</span><span>MICHLET <b>LOGISTIC</b></span></a><nav><a href="#services">Services</a><a href="#commande">Commander</a><a href="#suivi">Suivi</a><a href="#admin">Espace admin</a></nav></header>
-<main><section class="hero"><div><p class="eyebrow">AIN EL HAMMAM & ENVIRONS</p><h1>Vos courses.<br><em>Vos livraisons.</em><br>En toute simplicité.</h1><p class="lead">Un service local, rapide et humain pour vos achats et le transport de vos colis.</p><a class="btn" href="#commande">Passer une commande <span>↗</span></a><p class="small">Paiement en espèces à la livraison · Confirmation manuelle</p></div><div class="hero-art"><div class="orbit"></div><div class="parcel">ML<span>➜</span></div><div class="tag">LOCAL<br><b>DELIVERY</b></div></div></section>
-<section id="services" class="section"><div class="section-head"><p class="eyebrow">NOS SERVICES</p><h2>Un service qui s’adapte à vous.</h2></div><div class="cards"><article class="service"><span>01 / ACHAT</span><h3>Vos achats</h3><p>Vous avez besoin d’un article ? Nous pouvons aller le chercher pour vous.</p></article><article class="service"><span>02 / TRANSPORT</span><h3>Transport de colis</h3><p>Un objet à déplacer d’un point A à un point B dans notre zone de service.</p></article><article class="service"><span>03 / SUR MESURE</span><h3>Autre demande</h3><p>Expliquez votre besoin et nous vous recontactons pour l’organiser.</p></article></div><div class="soon"><b>Transport de personnes</b><span>Bientôt disponible</span></div></section>
-<section id="commande" class="section order-section"><div class="section-head"><p class="eyebrow">COMMANDE EN LIGNE</p><h2>Parlons de votre demande.</h2><p>Pas besoin de créer un compte. Envoyez votre demande, nous vous appellerons pour la confirmer.</p></div><form id="order-form" class="panel"><div class="form-grid"><label>Type de service<select name="service_type" required><option value="achat">Achat — faire une course</option><option value="transport">Transport — déplacer un colis</option><option value="autre">Autre demande</option></select></label><label>Votre nom<input name="customer_name" required minlength="2" maxlength="100" placeholder="Nom et prénom"></label><label>Téléphone<input name="customer_phone" required type="tel" placeholder="0X XX XX XX XX"></label><label class="wide">Décrivez votre demande<textarea name="request_description" required minlength="3" maxlength="3000" rows="3" placeholder="Que souhaitez-vous acheter ou transporter ?"></textarea></label><label>Lieu de ramassage <span class="optional">(facultatif)</span><input name="pickup_address" placeholder="Adresse ou village si connu"><button type="button" class="geo-button" data-location="pickup">Utiliser ma position GPS</button><small id="pickup-location-status"></small></label><input type="hidden" name="pickup_latitude"><input type="hidden" name="pickup_longitude"><label>Lieu de livraison <b class="req">*</b><input name="delivery_address" required placeholder="Adresse, village ou commune"><button type="button" class="geo-button" data-location="delivery">Utiliser ma position GPS</button><small id="delivery-location-status"></small></label><input type="hidden" name="delivery_latitude"><input type="hidden" name="delivery_longitude"><label>Date souhaitée<input name="requested_date" id="date" type="date"></label><label>Heure souhaitée<select name="requested_time" id="time"></select></label><label class="check wide"><input type="checkbox" name="is_asap" id="asap"> Dès que possible</label></div><p class="notice">Le vendredi est fermé. Horaires habituels : 08h30–21h00 (automne, hiver, printemps) et jusqu’à minuit en été. Votre créneau sera confirmé par téléphone.</p><p id="form-message" class="message" aria-live="polite"></p><button class="btn" type="submit">Envoyer ma demande <span>↗</span></button></form></section>
-<section id="suivi" class="section tracking"><div><p class="eyebrow">SUIVI</p><h2>Votre demande, en un coup d’œil.</h2><p>Après l’envoi, conservez votre référence. Le suivi public en ligne sera activé dans une prochaine étape.</p></div><div class="track-box"><span class="track-icon">#</span><b>Votre référence de commande</b><p>Elle s’affiche après l’envoi de votre demande.</p><div id="last-reference">Aucune demande envoyée sur cet appareil.</div></div></section>
-<section id="admin" class="section admin"><div class="section-head"><p class="eyebrow">ACCÈS RÉSERVÉ</p><h2>Espace administrateur</h2></div><form id="login-form" class="panel admin-login"><label>Email<input type="email" name="email" required autocomplete="username"></label><label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label><button class="btn" type="submit">Connexion</button><p id="login-message" class="message"></p></form><div id="dashboard" hidden><div class="dash-head"><h3>Commandes reçues</h3><button id="logout" class="btn secondary">Déconnexion</button></div><div id="orders-list"></div><div class="panel settings"><h3>Tarification (DZD)</h3><p>À renseigner avant d’afficher des estimations publiques.</p><form id="pricing-form" class="form-grid"><label>Prix de base<input name="base_fee_dzd" type="number" min="0" step="1" required></label><label>Prix par km<input name="per_km_fee_dzd" type="number" min="0" step="1" required></label><label>Minimum<input name="minimum_fee_dzd" type="number" min="0" step="1" required></label><button class="btn" type="submit">Enregistrer</button></form><p id="pricing-message" class="message"></p></div></div></section></main><footer><span class="brand"><span class="brand-mark">M</span> MICHLET LOGISTIC</span><span>Service local · Aïn El Hammam, Algérie</span></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="./app.js"></script></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f36b21"><meta name="description" content="MICHLET LOGISTIC — livraison, achats et transport de colis dans la daïra d'Aïn El Hammam.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+<title>MICHLET LOGISTIC</title>
+</head>
+<body>
+<header class="app-header">
+  <a class="brand" href="./"><span class="brand-mark">M</span><span class="brand-name">MICHLET <b>LOGISTIC</b></span></a>
+  <div class="header-location"><span class="location-dot"></span><span><small>Zone de service</small><strong>Aïn El Hammam</strong></span></div>
+</header>
+<main class="app-main">
+  <section class="home-screen" id="accueil">
+    <div class="welcome-row"><div><p class="eyebrow">BONJOUR 👋</p><h1>Besoin de quelque chose ?<br><em>On s’en occupe.</em></h1></div><div class="delivery-icon" aria-hidden="true">🛵</div></div>
+    <div class="hero-card"><div class="hero-copy"><span class="hero-kicker">MICHLET LOGISTIC</span><h2>Vos courses et colis<br>en toute simplicité.</h2><p>Un service local, rapide et humain.</p><a class="btn btn-light" href="#commande">Commander maintenant <span>↗</span></a></div><div class="hero-graphic" aria-hidden="true"><div class="hero-circle"></div><span>📦</span></div></div>
+    <div class="section-title"><div><p class="eyebrow">NOS SERVICES</p><h2>Que souhaitez-vous faire ?</h2></div></div>
+    <div class="service-grid">
+      <a class="service-tile service-active" href="#commande"><span class="service-icon">🛍️</span><span class="service-label"><b>Livraison & Courses</b><small>Achats et transport de colis</small></span><span class="tile-arrow">↗</span></a>
+      <div class="service-tile service-disabled"><span class="service-icon">🚗</span><span class="service-label"><b>Transport de personnes</b><small>Bientôt disponible</small></span><span class="soon-pill">BIENTÔT</span></div>
+    </div>
+    <div class="how-card"><div class="how-icon">✨</div><div><b>Simple comme bonjour</b><p>Décrivez votre besoin, indiquez l’adresse et nous vous rappelons pour confirmer votre commande.</p></div></div>
+  </section>
+
+  <section id="commande" class="section order-section">
+    <div class="section-heading"><p class="eyebrow">NOUVELLE COMMANDE</p><h2>Passer une commande</h2><p>Quelques informations suffisent. Aucun compte nécessaire.</p></div>
+    <form id="order-form" class="panel">
+      <div class="form-grid">
+        <label class="wide">Que pouvons-nous faire pour vous ?<select name="service_type" required><option value="achat">🛍️ Achat — faire une course</option><option value="transport">📦 Transport — déplacer un colis</option><option value="autre">✨ Autre demande</option></select></label>
+        <label>Votre nom<input name="customer_name" required minlength="2" maxlength="100" placeholder="Nom et prénom"></label>
+        <label>Votre téléphone<input name="customer_phone" required type="tel" placeholder="0X XX XX XX XX"></label>
+        <label class="wide">Décrivez votre demande<textarea name="request_description" required minlength="3" maxlength="3000" rows="3" placeholder="Que souhaitez-vous acheter ou transporter ?"></textarea></label>
+        <label>Lieu de ramassage <span class="optional">(facultatif)</span><input name="pickup_address" placeholder="Adresse ou village si connu"><button type="button" class="geo-button" data-location="pickup">◎ Utiliser ma position GPS</button><small id="pickup-location-status"></small></label>
+        <input type="hidden" name="pickup_latitude"><input type="hidden" name="pickup_longitude">
+        <label>Lieu de livraison <b class="req">*</b><input name="delivery_address" required placeholder="Adresse, village ou commune"><button type="button" class="geo-button" data-location="delivery">◎ Utiliser ma position GPS</button><small id="delivery-location-status"></small></label>
+        <input type="hidden" name="delivery_latitude"><input type="hidden" name="delivery_longitude">
+        <label>Date souhaitée<input name="requested_date" id="date" type="date"></label>
+        <label>Heure souhaitée<select name="requested_time" id="time"></select></label>
+        <label class="check wide"><input type="checkbox" name="is_asap" id="asap"> Dès que possible</label>
+      </div>
+      <p class="notice">Le vendredi est fermé. Horaires habituels : 08h30–21h00 (automne, hiver, printemps) et jusqu’à minuit en été. Votre créneau sera confirmé par téléphone.</p>
+      <p id="form-message" class="message" aria-live="polite"></p>
+      <button class="btn btn-submit" type="submit">Envoyer ma demande <span>↗</span></button>
+    </form>
+  </section>
+
+  <section id="suivi" class="section tracking">
+    <div class="section-heading"><p class="eyebrow">SUIVI DE COMMANDE</p><h2>Votre commande</h2><p>Conservez votre référence après l’envoi. Le suivi détaillé sera disponible prochainement.</p></div>
+    <div class="track-box"><span class="track-icon">#</span><div><b>Référence de commande</b><p>Votre référence apparaîtra ici après l’envoi.</p><div id="last-reference">Aucune commande envoyée sur cet appareil.</div></div></div>
+  </section>
+
+  <section id="admin" class="section admin">
+    <div class="section-heading"><p class="eyebrow">ACCÈS RÉSERVÉ</p><h2>Espace administrateur</h2></div>
+    <form id="login-form" class="panel admin-login"><label>Email<input type="email" name="email" required autocomplete="username"></label><label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label><button class="btn" type="submit">Connexion</button><p id="login-message" class="message"></p></form>
+    <div id="dashboard" hidden><div class="dash-head"><h3>Commandes reçues</h3><button id="logout" class="btn secondary">Déconnexion</button></div><div id="orders-list"></div><div class="panel settings"><h3>Tarification (DZD)</h3><p>À renseigner avant d’afficher des estimations publiques.</p><form id="pricing-form" class="form-grid"><label>Prix de base<input name="base_fee_dzd" type="number" min="0" step="1" required></label><label>Prix par km<input name="per_km_fee_dzd" type="number" min="0" step="1" required></label><label>Minimum<input name="minimum_fee_dzd" type="number" min="0" step="1" required></label><button class="btn" type="submit">Enregistrer</button></form><p id="pricing-message" class="message"></p></div></div>
+  </section>
+</main>
+<nav class="bottom-nav" aria-label="Navigation principale"><a class="nav-item active" href="#accueil"><span>⌂</span><small>Accueil</small></a><a class="nav-item" href="#services"><span>▦</span><small>Services</small></a><a class="nav-order" href="#commande"><span>＋</span><small>Commander</small></a><a class="nav-item" href="#suivi"><span>▤</span><small>Suivi</small></a><a class="nav-item" href="#admin"><span>♙</span><small>Compte</small></a></nav>
+<footer><span class="brand"><span class="brand-mark">M</span> MICHLET LOGISTIC</span><span>Service local · Aïn El Hammam, Algérie</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="./app.js"></script>
+</body></html>
