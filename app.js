@@ -115,7 +115,7 @@ document.querySelectorAll("[data-location]").forEach(button => {
     button.disabled = true;
     status.textContent = "Recherche de votre position GPS…";
     navigator.geolocation.getCurrentPosition(async pos => {
-      const point = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      const point = {lat:pos.coords.latitude, lng:pos.coords.longitude};
       const existing = locationMaps[kind];
       if (existing) {
         existing.map.setView(point, 17);
