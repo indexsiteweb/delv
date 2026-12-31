@@ -1,3 +1,6 @@
+// Retire the legacy offline cache so visitors always receive the current Pages build.
+if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(registrations=>registrations.forEach(registration=>registration.unregister())).catch(()=>{});
+if("caches" in window)caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("michlet-static-")).map(key=>caches.delete(key)))).catch(()=>{});
 const SUPABASE_URL="https://vyanyfltvlrosnzkkcoo.supabase.co";
 const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5YW55Zmx0dmxyb3NuemtrY29vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MTgyMDUsImV4cCI6MjExNDI5NDIwNX0.ym_7JYYpZPaRkIblvmhGi6rilQY2yAqRREeQ_oML-70";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
