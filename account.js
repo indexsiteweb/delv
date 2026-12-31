@@ -208,6 +208,16 @@ function initClientTabs(){
  const picker=workspace.querySelector(".service-picker"),booking=workspace.querySelector(".booking-panel"),grid=workspace.querySelector(".client-work-grid");
  const orders=workspace.querySelector(".orders-panel"),tracking=workspace.querySelector(".mini-map-info");
  const top=workspace.querySelector(".dashboard-top");
+ const header=document.querySelector(".app-header");
+ if(header&&!header.querySelector(".ml-client-header-account")){
+  const account=document.createElement("div");account.className="ml-client-header-account";
+  const name=document.createElement("strong");name.id="client-header-name";name.textContent="Mon compte";
+  const logout=workspace.querySelector("#logout");if(logout){logout.classList.add("ml-header-logout");account.append(name,logout);}else account.append(name);
+  header.append(account);
+ }
+ if(top)top.hidden=true;
+ const intro=document.createElement("div");intro.className="ml-service-intro";intro.innerHTML="<span>✦</span><div><h2>Que souhaitez-vous faire ?</h2><p>Choisissez une carte pour commencer votre demande, étape par étape.</p></div>";
+ if(picker)picker.before(intro);
  const content=document.createElement("div");content.className="ml-client-tab-content";
  const servicePanel=document.createElement("section");servicePanel.className="ml-client-tab-panel";servicePanel.dataset.clientPanel="services";
  const ordersPanel=document.createElement("section");ordersPanel.className="ml-client-tab-panel";ordersPanel.dataset.clientPanel="orders";
@@ -483,7 +493,7 @@ function startRefresh(){
 }
 
 function show(p){
- activeProfile=p;startRealtime();const workspace=$("#"+(page==="customer"?"customer-workspace":"provider-workspace"));if(!workspace){location.href=page==="customer"?"./client.html":"./partenaire.html";return;}if($("#client-public-home"))$("#client-public-home").hidden=true;if($("#auth-card"))$("#auth-card").hidden=true;workspace.hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;
+ activeProfile=p;startRealtime();const workspace=$("#"+(page==="customer"?"customer-workspace":"provider-workspace"));if(!workspace){location.href=page==="customer"?"./client.html":"./partenaire.html";return;}if($("#client-public-home"))$("#client-public-home").hidden=true;if($("#auth-card"))$("#auth-card").hidden=true;workspace.hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;const headerName=$("#client-header-name");if(headerName)headerName.textContent=p.full_name||"Mon compte";
  if(page==="provider"){const toggle=$("#online-toggle");if(!toggle)return;const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";toggle.disabled=!ok;toggle.checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
  else{const queryService=new URLSearchParams(location.search).get("service");const requested=selectedPublicService||(["delivery","passenger_transport","goods_transport"].includes(queryService)?queryService:null);if(requested){const service=$("#service-type");if(service){service.value=requested;service.dispatchEvent(new Event("change"));}if(selectedPublicKind&&$("#delivery-kind")){$("#delivery-kind").value=selectedPublicKind;$("#delivery-kind").dispatchEvent(new Event("change"));}startBookingFlow?.(requested);requestCustomerLocation(true);}loadCustomerOrders();loadCustomerTracking();}
  startRefresh();
