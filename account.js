@@ -491,7 +491,7 @@ async function loadProviderOrders(){
  if(!activeProfile?.is_approved){providerOfferMaps.forEach(m=>m.remove());providerOfferMaps=[];providerOfferSignature=null;host.replaceChildren();host.textContent="Votre compte doit être validé par l’équipe MICHLET LOGISTIC avant de recevoir des demandes.";return;}
  if(!activeProfile.is_online){providerOfferMaps.forEach(m=>m.remove());providerOfferMaps=[];providerOfferSignature=null;host.replaceChildren();host.textContent="Passez En ligne pour afficher les demandes compatibles avec vos services et votre véhicule.";return;}
  const {data,error}=await db.rpc("provider_order_offers");
- if(error){host.textContent="Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}
+ if(error){host.textContent=String(error.message||"").toLowerCase().includes("recent gps position")?"Votre position GPS n’est pas encore actualisée. Gardez la localisation activée quelques secondes puis réessayez.":"Impossible de charger les demandes. Vérifiez votre connexion puis réessayez.";return;}
  const signature=(data||[]).map(o=>[o.id,o.created_at,o.pickup_latitude_approx,o.pickup_longitude_approx,o.delivery_latitude_approx,o.delivery_longitude_approx].join(":")).join("|");
  if(signature===providerOfferSignature)return;
  providerOfferMaps.forEach(m=>m.remove());providerOfferMaps=[];host.replaceChildren();providerOfferSignature=signature;
