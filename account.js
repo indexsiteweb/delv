@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const page=location.pathname.endsWith("partenaire.html")?"provider":"customer";
 const table=page==="customer"?"customer_profiles":"provider_profiles";
 const MAP_CENTER=[36.57,4.31];
-let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,activePick="pickup",providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0;
+let activeProfile=null,customerMap=null,pickupMarker=null,deliveryMarker=null,routeLine=null,activePick="pickup",routeRequest=0,providerMap=null,providerMarker=null,watchId=null,lastPositionWrite=0;
 function msg(id,v){const n=document.getElementById(id);if(n)n.textContent=v;}
 function serviceLabel(v){return ({delivery:"Livraison & courses",passenger_transport:"Transport de personnes",goods_transport:"Transport de marchandises"})[v]||v;}
 function statusLabel(v){return ({pending:"En attente",confirmed:"Acceptée",preparing:"En préparation",in_delivery:"En cours",delivered:"Livrée / terminée",cancelled:"Annulée"})[v]||v;}
@@ -28,6 +28,22 @@ function setCustomerPoint(lat,lng){
  $("#"+(isPickup?"pickup":"delivery")+"-longitude").value=lng.toFixed(7);
  msg("map-selection-status",(isPickup?"Départ":"Arrivée")+" défini : "+lat.toFixed(5)+", "+lng.toFixed(5)+".");
  if(isPickup)selectPick("delivery");
+ if(pickupMarker&&deliveryMarker)calculateRoadDistance();
+}
+async function calculateRoadDistance(){
+ const request=++routeRequest,summary=$("#route-summary");if(!summary||!pickupMarker||!deliveryMarker)return;
+ summary.textContent="Calcul de la distance réelle par la route…";
+ const a=pickupMarker.getLatLng(),b=deliveryMarker.getLatLng();
+ try{
+  const url=`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson&steps=false`;
+  const response=await fetch(url,{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("routing unavailable");
+  const result=await response.json();if(request!==routeRequest)return;
+  if(result.code!=="Ok"||!result.routes?.length)throw new Error("no route");
+  const route=result.routes[0],km=route.distance/1000;
+  if(routeLine)routeLine.remove();routeLine=L.geoJSON(route.geometry,{style:{color:"#f36b21",weight:5,opacity:.85}}).addTo(customerMap);
+  customerMap.fitBounds(routeLine.getBounds(),{padding:[25,25]});
+  summary.textContent="Distance routière estimée : "+km.toFixed(1).replace(".",",")+" km · estimation indicative, le tarif sera calculé selon la grille de prix.";
+ }catch(error){if(request===routeRequest)summary.textContent="Calcul de l’itinéraire indisponible pour le moment. Réessayez dans quelques instants."}
 }
 function initProviderMap(){
  if(providerMap||!window.L||!$("#provider-map"))return;
@@ -64,5 +80,5 @@ async function login(e){e.preventDefault();const f=new FormData(e.currentTarget)
 $("#"+page+"-signup-form").addEventListener("submit",signup);$("#"+page+"-login-form").addEventListener("submit",login);
 $("#logout")?.addEventListener("click",async()=>{stopLocationWatch();await db.auth.signOut();location.reload();});
 if(page==="provider")$("#online-toggle").addEventListener("change",async e=>{const desired=e.target.checked;const {data:{user}}=await db.auth.getUser();const {error}=await db.from("provider_profiles").update({is_online:desired,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error){e.target.checked=!desired;msg("online-message","Impossible de modifier votre disponibilité.");}else{activeProfile.is_online=desired;msg("online-message",desired?"Vous êtes en ligne.":"Vous êtes hors ligne.");if(desired)startLocationWatch();else stopLocationWatch();loadProviderOrders();}});
-if(page==="customer")$("#order-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),asap=f.get("is_asap")==="on";if(!f.get("pickup_latitude")||!f.get("delivery_latitude")){msg("order-message","Veuillez sélectionner le départ et l’arrivée sur la carte.");return;}msg("order-message","Envoi en cours…");const {data,error}=await db.rpc("submit_public_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:f.get("service_type"),p_request_description:f.get("request_description"),p_pickup_address:f.get("pickup_address"),p_pickup_latitude:Number(f.get("pickup_latitude")),p_pickup_longitude:Number(f.get("pickup_longitude")),p_delivery_address:f.get("delivery_address"),p_delivery_latitude:Number(f.get("delivery_latitude")),p_delivery_longitude:Number(f.get("delivery_longitude")),p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});if(error){msg("order-message","Impossible d’envoyer la demande. Vérifiez les champs et réessayez.");console.error(error);return;}msg("order-message","Demande envoyée ! Référence : "+(data?.[0]?.public_reference||"confirmée"));e.currentTarget.reset();pickupMarker?.remove();deliveryMarker?.remove();pickupMarker=null;deliveryMarker=null;await loadCustomerOrders();});
+if(page==="customer")$("#order-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),asap=f.get("is_asap")==="on";if(!f.get("pickup_latitude")||!f.get("delivery_latitude")){msg("order-message","Veuillez sélectionner le départ et l’arrivée sur la carte.");return;}msg("order-message","Envoi en cours…");const {data,error}=await db.rpc("submit_public_order",{p_customer_name:activeProfile?.full_name||"",p_customer_phone:activeProfile?.phone||"",p_service_type:f.get("service_type"),p_request_description:f.get("request_description"),p_pickup_address:f.get("pickup_address"),p_pickup_latitude:Number(f.get("pickup_latitude")),p_pickup_longitude:Number(f.get("pickup_longitude")),p_delivery_address:f.get("delivery_address"),p_delivery_latitude:Number(f.get("delivery_latitude")),p_delivery_longitude:Number(f.get("delivery_longitude")),p_requested_date:asap?null:(f.get("requested_date")||null),p_requested_time:asap?null:(f.get("requested_time")||null),p_is_asap:asap});if(error){msg("order-message","Impossible d’envoyer la demande. Vérifiez les champs et réessayez.");console.error(error);return;}msg("order-message","Demande envoyée ! Référence : "+(data?.[0]?.public_reference||"confirmée"));e.currentTarget.reset();pickupMarker?.remove();deliveryMarker?.remove();routeLine?.remove();pickupMarker=null;deliveryMarker=null;routeLine=null;$("#route-summary").textContent="La distance routière sera calculée après le choix des deux points.";await loadCustomerOrders();});
 (async()=>{const {data:{session}}=await db.auth.getSession();if(session)await load();})();
