@@ -487,6 +487,7 @@ if(page==="customer"&&$("#order-form")){
  $("#public-login-cta")?.addEventListener("click",()=>{publicHome.hidden=true;authCard.hidden=false;authCard.scrollIntoView({behavior:"smooth",block:"start"});});
  $("#back-to-public")?.addEventListener("click",()=>{authCard.hidden=true;publicHome.hidden=false;publicHome.scrollIntoView({behavior:"smooth",block:"start"});});
  enhanceOrderForm();
+ const bookingPanel=$(".booking-panel");if(bookingPanel)bookingPanel.hidden=true;
  const serviceSelect=$("#service-type"),kind=$("#delivery-kind"),kindWrap=$("#delivery-kind-wrap"),restaurant=$("#restaurant-fields"),description=$("#request-description"),descriptionTitle=$("#request-description-title");
  const modes={
   delivery:{pickup:"Point de retrait / restaurant (facultatif)",destination:"Votre position actuelle (GPS)",description:"Détails de la commande",placeholder:"Décrivez le repas, le colis ou les achats…"},
@@ -508,7 +509,7 @@ if(page==="customer"&&$("#order-form")){
   descriptionTitle.firstChild.textContent=kind.value==="food"?"Que souhaitez-vous commander ?":kind.value==="parcel"?"Description du colis":"Liste des courses / achats";
   description.placeholder=kind.value==="food"?"Ex. : pizza, sandwich, boissons…":kind.value==="parcel"?"Décrivez le colis à récupérer…":"Décrivez les achats à effectuer…";
  }
- document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>setService(btn.dataset.serviceChoice)));
+ document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>{setService(btn.dataset.serviceChoice);const panel=$(".booking-panel");if(panel)panel.hidden=false;const form=$("#order-form");if(form){form.scrollIntoView({behavior:"smooth",block:"start"});const first=form.querySelector("#request-description");if(first)setTimeout(()=>first.focus({preventScroll:true}),450);}}));
  serviceSelect.addEventListener("change",()=>setService(serviceSelect.value));kind.addEventListener("change",setDeliveryKind);
  setService("delivery");setDeliveryKind();
 }
