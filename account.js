@@ -220,7 +220,7 @@ function initClientTabs(){
  if(grid)grid.remove();
  if(top)top.after(content);else workspace.prepend(content);
  const nav=document.createElement("nav");nav.className="ml-client-tabs";nav.setAttribute("aria-label","Navigation espace client");
- const tabs=[["services","＋","Choisir service"],["orders","▤","Mes commandes"],["tracking","◎","Suivi commande"]];
+ const tabs=[["services","＋","Choisir service"],["orders","▤","Mes commandes"],["tracking","◎","Suivi en cours"]];
  tabs.forEach(([key,icon,label])=>{
   const button=document.createElement("button");button.type="button";button.className="ml-client-tab";button.dataset.clientTab=key;
   button.innerHTML="<span>"+icon+"</span><small>"+label+"</small>";
