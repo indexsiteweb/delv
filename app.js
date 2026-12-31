@@ -76,6 +76,10 @@ async function chooseLocation(kind, latlng) {
 }
 
 function openLocationMap(kind) {
+  if (!window.L) {
+    document.querySelector("#" + kind + "-location-status").textContent = "La carte ne peut pas se charger. Vous pouvez utiliser le GPS ou saisir l’adresse manuellement.";
+    return;
+  }
   const container = document.querySelector("#" + kind + "-map");
   const toggle = document.querySelector('[data-map-toggle="' + kind + '"]');
   container.hidden = !container.hidden;
