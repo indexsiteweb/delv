@@ -186,6 +186,7 @@ function show(p){
  activeProfile=p;startRealtime();$("#auth-card").hidden=true;$("#"+(page==="customer"?"customer-workspace":"provider-workspace")).hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;
  if(page==="provider"){const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";$("#online-toggle").disabled=!ok;$("#online-toggle").checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
  else{initCustomerMap();loadCustomerOrders();loadCustomerTracking();initCustomerTrackingMap();}
+ startRefresh();
 }
 async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,delivery_kind,restaurant_name,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,o.status,o);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
 function addOfferMap(card,o){
@@ -264,4 +265,4 @@ if(page==="customer")$("#order-form").addEventListener("submit",async e=>{
  $("#route-summary").textContent="Choisissez le départ et la destination.";selectPick("pickup");$("#delivery-kind").value="food";setDeliveryKind();
  await loadCustomerOrders();await loadCustomerTracking();
 });
-(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await load();if(session)startRefresh();})();
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await load();})();
