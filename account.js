@@ -585,8 +585,8 @@ if(page==="customer")$("#use-my-location")?.addEventListener("click",()=>request
 if(page==="customer")$("#order-form")?.addEventListener("submit",async e=>{
  e.preventDefault();let f=new FormData(e.currentTarget);const asap=f.get("is_asap")==="on",service=f.get("service_type"),kind=f.get("delivery_kind"),restaurantName=String(f.get("restaurant_name")||"").trim();
  const gpsTarget=service==="passenger_transport"?"pickup":"delivery";
- if(!customerGpsPosition||!hasValidCoordinatePair(gpsTarget)){
-  msg("order-message","Votre position GPS est obligatoire. Appuyez sur « Obtenir ma position GPS » et autorisez l’accès à la localisation.");requestCustomerLocation(false);return;
+ if(!customerGpsPosition||!customerGpsIsFresh()||!hasValidCoordinatePair(gpsTarget)){
+  msg("order-message",customerGpsPosition?"Votre position GPS est absente ou trop ancienne. Actualisez-la avant l’envoi.":"Votre position GPS est obligatoire. Appuyez sur « Obtenir ma position GPS » et autorisez l’accès à la localisation.");requestCustomerLocation(false);return;
  }
  if(service==="passenger_transport"&&!String(f.get("delivery_address")||"").trim()){
   msg("order-message","Saisissez l’adresse de destination de votre trajet.");return;
