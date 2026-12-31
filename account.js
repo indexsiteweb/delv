@@ -243,7 +243,7 @@ function enhanceOrderForm(){
  const flow=document.createElement("div");flow.className="ml-booking-flow";
  const bar=document.createElement("div");bar.className="ml-booking-progress";bar.setAttribute("aria-label","Étapes de réservation");
  const definitions=[
-  {key:"service",label:"Service",title:"Quel service souhaitez-vous ?",note:"Choisissez le service à réserver.",nodes:[".service-select-label"]},
+  {key:"service",label:"Service",title:"Quel service souhaitez-vous ?",note:"Choisissez le service à réserver.",nodes:[".service-select-label"],when:()=>!form.dataset.serviceChosen},
   {key:"kind",label:"Type",title:"Quel type de demande ?",note:"Précisez ce que vous souhaitez faire.",nodes:["#delivery-kind-wrap"],when:()=>$("#service-type").value==="delivery"},
   {key:"restaurant",label:"Retrait",title:"Où souhaitez-vous commander ?",note:"Indiquez le restaurant concerné.",nodes:["#restaurant-fields"],when:()=>$("#service-type").value==="delivery"&&$("#delivery-kind").value==="food"},
   {key:"details",label:"Détails",title:"Que faut-il faire ?",note:"Décrivez simplement votre demande.",nodes:["#request-description-label"]},
@@ -270,7 +270,11 @@ function enhanceOrderForm(){
  if(message)panels[6].append(message);
  form.append(nav);
  let activeKey="service";
+ const changeService=document.createElement("button");changeService.type="button";changeService.className="btn secondary ml-change-service";changeService.textContent="← Changer de service";changeService.addEventListener("click",()=>{form.dataset.serviceChosen="";const picker=document.querySelector("#customer-workspace .service-picker"),booking=document.querySelector("#customer-workspace .booking-panel");if(booking)booking.hidden=true;if(picker)picker.hidden=false;changeService.hidden=true;activeKey="service";render();picker?.scrollIntoView({behavior:"smooth",block:"start"});});
+ form.insertBefore(changeService,bar);
+ changeService.hidden=true;
  function visibleSteps(){return definitions.filter(s=>!s.when||s.when());}
+ startBookingFlow=value=>{form.dataset.serviceChosen="true";const picker=document.querySelector("#customer-workspace .service-picker"),booking=document.querySelector("#customer-workspace .booking-panel");if(picker)picker.hidden=true;if(booking)booking.hidden=false;changeService.hidden=false;activeKey=value==="delivery"?"kind":"details";render();booking?.scrollIntoView({behavior:"smooth",block:"start"});};
  function render(){
   const visible=visibleSteps();let idx=visible.findIndex(s=>s.key===activeKey);
   if(idx<0){activeKey=visible[0].key;idx=0;}
@@ -481,7 +485,7 @@ function startRefresh(){
 function show(p){
  activeProfile=p;startRealtime();const workspace=$("#"+(page==="customer"?"customer-workspace":"provider-workspace"));if(!workspace){location.href=page==="customer"?"./client.html":"./partenaire.html";return;}if($("#client-public-home"))$("#client-public-home").hidden=true;if($("#auth-card"))$("#auth-card").hidden=true;workspace.hidden=false;$("#welcome-name").textContent="Bonjour, "+p.full_name;
  if(page==="provider"){const toggle=$("#online-toggle");if(!toggle)return;const ok=p.is_approved===true;$("#approval-note").textContent=ok?"Votre profil est validé. Activez votre disponibilité pour recevoir les demandes compatibles.":"Votre profil est en attente de validation. Vous pourrez passer en ligne après approbation.";toggle.disabled=!ok;toggle.checked=p.is_online===true;initProviderMap();if(p.is_online)startLocationWatch();loadProviderOrders();loadProviderActiveOrder();}
- else{if(selectedPublicService){const service=$("#service-type");if(service){service.value=selectedPublicService;service.dispatchEvent(new Event("change"));}if(selectedPublicKind&&$("#delivery-kind")){$("#delivery-kind").value=selectedPublicKind;$("#delivery-kind").dispatchEvent(new Event("change"));}setTimeout(()=>$("#order-form")?.scrollIntoView({behavior:"smooth",block:"start"}),250);}if(document.body.classList.contains("client-booking-page"))requestCustomerLocation(true);loadCustomerOrders();loadCustomerTracking();}
+ else{const queryService=new URLSearchParams(location.search).get("service");const requested=selectedPublicService||(["delivery","passenger_transport","goods_transport"].includes(queryService)?queryService:null);if(requested){const service=$("#service-type");if(service){service.value=requested;service.dispatchEvent(new Event("change"));}if(selectedPublicKind&&$("#delivery-kind")){$("#delivery-kind").value=selectedPublicKind;$("#delivery-kind").dispatchEvent(new Event("change"));}startBookingFlow?.(requested);requestCustomerLocation(true);}loadCustomerOrders();loadCustomerTracking();}
  startRefresh();
 }
 async function loadCustomerOrders(){const host=$("#customer-orders");if(!host)return;host.replaceChildren();const {data,error}=await db.from("orders").select("public_reference,service_type,delivery_kind,restaurant_name,request_description,status,created_at,final_fee_dzd").order("created_at",{ascending:false}).limit(30);if(error){host.textContent="Impossible de charger vos commandes pour le moment.";return;}if(!data?.length){host.textContent="Vous n’avez pas encore de commande.";return;}data.forEach(o=>{const card=makeCard(o.public_reference,orderTypeLabel(o)+" · "+o.request_description,o.status,o);if(o.final_fee_dzd!=null){const fee=document.createElement("p");fee.textContent="Montant final : "+Number(o.final_fee_dzd).toLocaleString("fr-FR")+" DA";card.append(fee);}host.append(card);});}
@@ -554,7 +558,7 @@ if(page==="customer"&&$("#order-form")){
   descriptionTitle.firstChild.textContent=kind.value==="food"?"Que souhaitez-vous commander ?":kind.value==="parcel"?"Description du colis":"Liste des courses / achats";
   description.placeholder=kind.value==="food"?"Ex. : pizza, sandwich, boissons…":kind.value==="parcel"?"Décrivez le colis à récupérer…":"Décrivez les achats à effectuer…";
  }
- document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>{location.href="./client-commande.html?service="+encodeURIComponent(btn.dataset.serviceChoice);}));
+ document.querySelectorAll("[data-service-choice]").forEach(btn=>btn.addEventListener("click",()=>{const value=btn.dataset.serviceChoice;serviceSelect.value=value;serviceSelect.dispatchEvent(new Event("change"));startBookingFlow?.(value);requestCustomerLocation(true);}));
  serviceSelect.addEventListener("change",()=>{customerGpsPosition=null;["pickup","delivery"].forEach(which=>{$("#"+which+"-latitude").value="";$("#"+which+"-longitude").value="";});setService(serviceSelect.value);updateCustomerLocationStatus("Actualisez votre position GPS pour ce service.",false);});kind.addEventListener("change",setDeliveryKind);
  const requestedService=new URLSearchParams(location.search).get("service");setService(["delivery","passenger_transport","goods_transport"].includes(requestedService)?requestedService:"delivery");setDeliveryKind();serviceSelect.dispatchEvent(new Event("change"));kind.dispatchEvent(new Event("change"));
 }
