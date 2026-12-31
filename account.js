@@ -43,7 +43,7 @@ function applyCustomerGpsToService(){
  $("#"+target+"-address").value=p.address||p.latitude.toFixed(5)+", "+p.longitude.toFixed(5);
  customerMap.setView([p.latitude,p.longitude],16);
  selectPick(target==="pickup"?"delivery":"pickup");
- updateCustomerLocationStatus("Position GPS obtenue et ajoutée automatiquement à la demande.",true);
+ const gpsAccuracy=Math.round(p.accuracy||0);updateCustomerLocationStatus(gpsAccuracy>100?"Signal GPS trop imprécis (±"+gpsAccuracy+" m). Sortez à l’extérieur ou rapprochez-vous d’une fenêtre, puis réessayez.":"Position GPS obtenue (précision ±"+gpsAccuracy+" m) et ajoutée à la demande.",gpsAccuracy<=100);
  msg("map-selection-status","Votre position GPS est définie. "+(target==="pickup"?"Choisissez votre destination.":"Vous pouvez ajouter un point de retrait facultatif."));
 }
 function requestCustomerLocation(silent=false){
@@ -55,7 +55,7 @@ function requestCustomerLocation(silent=false){
  msg("map-selection-status","Attente de la position GPS…");
  navigator.geolocation.getCurrentPosition(async pos=>{
   const latitude=pos.coords.latitude,longitude=pos.coords.longitude;
-  customerGpsPosition={latitude,longitude,address:""};
+  customerGpsPosition={latitude,longitude,accuracy:pos.coords.accuracy,address:""};
   try{customerGpsPosition.address=await reverseGeocode(latitude,longitude);}catch(_){}
   applyCustomerGpsToService();
  },err=>{
@@ -122,12 +122,14 @@ function stopLocationWatch(){if(watchId!==null){navigator.geolocation.clearWatch
 async function saveProviderPosition(pos){
  const now=Date.now();if(now-lastPositionWrite<12000)return;lastPositionWrite=now;
  const {latitude,longitude,accuracy}=pos.coords;
+ if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(accuracy)){msg("location-message","Lecture GPS invalide. Nouvelle tentative en cours…");return;}
+ if(accuracy>100){msg("location-message","Signal GPS trop imprécis (±"+Math.round(accuracy)+" m). Attendez une meilleure précision ou rapprochez-vous d’un espace dégagé.");return;}
  const {data:{user}}=await db.auth.getUser();if(!user)return;
- const {error}=await db.from("provider_locations").upsert({provider_user_id:user.id,latitude,longitude,updated_at:new Date().toISOString()},{onConflict:"provider_user_id"});
+ const {error}=await db.from("provider_locations").upsert({provider_user_id:user.id,latitude,longitude,accuracy_m:accuracy,updated_at:new Date().toISOString()},{onConflict:"provider_user_id"});
  if(error){msg("location-message","Impossible d’actualiser votre position. Vérifiez les autorisations.");return;}
  initProviderMap();if(providerMarker)providerMarker.setLatLng([latitude,longitude]);else providerMarker=L.marker([latitude,longitude]).addTo(providerMap);
- providerMap.setView([latitude,longitude],15);
- msg("location-message","Position actualisée (précision GPS ±"+Math.round(accuracy||0)+" m).");
+ providerMap.setView([latitude,longitude],16);
+ msg("location-message","GPS précis : ±"+Math.round(accuracy)+" m. Position actualisée.");
 }
 function startLocationWatch(){
  if(!navigator.geolocation){msg("location-message","La géolocalisation n’est pas disponible sur cet appareil.");return;}
@@ -176,19 +178,37 @@ async function loadCustomerTracking(){
  }
 }
 async function drawProviderActiveRoute(order){
- if(!providerMap||!order)return;const points=[];
- if(providerMarker){const p=providerMarker.getLatLng();points.push([p.lat,p.lng]);}
- const pickupPending=!["picked_up","in_delivery"].includes(order.status);
- if(pickupPending&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude)){
-  const p=[order.pickup_latitude,order.pickup_longitude];points.push(p);
-  if(providerPickupMarker)providerPickupMarker.setLatLng(p);else providerPickupMarker=L.marker(p).bindPopup("Point de prise en charge").addTo(providerMap);
- }else if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}
- if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude)){
-  const d=[order.delivery_latitude,order.delivery_longitude];points.push(d);
-  if(providerDeliveryMarker)providerDeliveryMarker.setLatLng(d);else providerDeliveryMarker=L.marker(d).bindPopup("Destination").addTo(providerMap);
+ if(!providerMap||!order)return;
+ const host=$("#provider-active-order");
+ let statusNode=host?.querySelector(".provider-route-status");
+ if(!statusNode&&host){statusNode=document.createElement("p");statusNode.className="muted-copy provider-route-status";host.append(statusNode);}
+ if(statusNode)statusNode.textContent="Préparation de l’itinéraire…";
+ let current=providerMarker?providerMarker.getLatLng():null;
+ let accuracy=null;
+ if(!current){
+  const {data:{user}}=await db.auth.getUser();
+  if(user){const {data}=await db.from("provider_locations").select("latitude,longitude,accuracy_m").eq("provider_user_id",user.id).maybeSingle();if(data&&Number.isFinite(Number(data.latitude))&&Number.isFinite(Number(data.longitude))){current=L.latLng(Number(data.latitude),Number(data.longitude));accuracy=data.accuracy_m;}}
  }
- if(points.length<2)return;const coords=points.map(p=>p[1]+","+p[0]).join(";");
- try{const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");const d=await r.json();if(!d.routes?.[0])return;if(providerRouteLine)providerRouteLine.remove();providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:5,opacity:.9}}).addTo(providerMap);providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[25,25]});}catch(e){}
+ if(!current){if(statusNode)statusNode.textContent="Position GPS du prestataire indisponible. Activez la localisation pour afficher le trajet.";return;}
+ const pickupPending=!["picked_up","in_delivery","delivered"].includes(order.status);
+ let target=null,targetLabel="";
+ if(pickupPending&&Number.isFinite(order.pickup_latitude)&&Number.isFinite(order.pickup_longitude)){target=L.latLng(order.pickup_latitude,order.pickup_longitude);targetLabel="Point de retrait";}
+ else if(Number.isFinite(order.delivery_latitude)&&Number.isFinite(order.delivery_longitude)){target=L.latLng(order.delivery_latitude,order.delivery_longitude);targetLabel="Client / destination";}
+ if(!target){if(statusNode)statusNode.textContent="Coordonnées de destination manquantes. Impossible de calculer un itinéraire fiable.";return;}
+ const coords=[current.lng+","+current.lat,target.lng+","+target.lat].join(";");
+ const mapsUrl="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(current.lat+","+current.lng)+"&destination="+encodeURIComponent(target.lat+","+target.lng)+"&travelmode=driving";
+ let nav=$("#provider-google-navigation");
+ if(!nav&&host){nav=document.createElement("a");nav.id="provider-google-navigation";nav.className="btn secondary";nav.target="_blank";nav.rel="noopener noreferrer";nav.textContent="Naviguer avec Google Maps";host.append(nav);}
+ if(nav)nav.href=mapsUrl;
+ try{
+  const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false");
+  if(!r.ok)throw new Error("routing unavailable");const d=await r.json();if(!d.routes?.[0])throw new Error("no route");
+  if(providerRouteLine)providerRouteLine.remove();
+  providerRouteLine=L.geoJSON(d.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:.95}}).addTo(providerMap);
+  providerMap.fitBounds(providerRouteLine.getBounds(),{padding:[30,30]});setTimeout(()=>providerMap.invalidateSize(),150);
+  const km=(d.routes[0].distance/1000).toFixed(1).replace(".",",");
+  if(statusNode)statusNode.textContent="Itinéraire vers "+targetLabel+" · "+km+" km par la route"+(accuracy?" · GPS ±"+Math.round(accuracy)+" m":"")+".";
+ }catch(e){if(statusNode)statusNode.textContent="Calcul du tracé indisponible. Lancez la navigation avec Google Maps.";}
 }
 async function loadProviderActiveOrder(){
  const host=$("#provider-active-order");if(!host)return;const {data,error}=await db.rpc("provider_active_order");
