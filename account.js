@@ -322,21 +322,21 @@ async function drawProviderActiveRoute(order){
  if(!statusNode&&host){statusNode=document.createElement("p");statusNode.className="muted-copy provider-route-status";host.append(statusNode);}
  if(order.status==="awaiting_customer_confirmation"){if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}if(statusNode)statusNode.textContent="Mission terminée. En attente de la confirmation du client.";return;}
  if(statusNode)statusNode.textContent="Récupération de votre position GPS…";
- const coord=v=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)&&n>=-90&&n<=90?n:null;};
+ const numeric=(v,min,max)=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?n:null;};const latitude=v=>numeric(v,-90,90),longitude=v=>numeric(v,-180,180),meters=v=>numeric(v,0,10000);
  let current=providerMarker?.getLatLng()||null,accuracy=null,locationUpdatedAt=null;
  if(!current){
   const {data:{user}}=await db.auth.getUser();
   if(user){
    const {data,error}=await db.from("provider_locations").select("latitude,longitude,accuracy_m,updated_at").eq("provider_user_id",user.id).maybeSingle();
-   const lat=coord(data?.latitude),lng=coord(data?.longitude);
+   const lat=latitude(data?.latitude),lng=longitude(data?.longitude);
    if(!error&&lat!==null&&lng!==null){
-    current=L.latLng(lat,lng);accuracy=coord(data.accuracy_m);locationUpdatedAt=data.updated_at;
+    current=L.latLng(lat,lng);accuracy=meters(data.accuracy_m);locationUpdatedAt=data.updated_at;
     providerMarker=L.marker([lat,lng]).bindPopup("Ma position GPS").addTo(providerMap);
    }
   }
  }else{
   const {data:{user}}=await db.auth.getUser();
-  if(user){const {data}=await db.from("provider_locations").select("accuracy_m,updated_at").eq("provider_user_id",user.id).maybeSingle();accuracy=coord(data?.accuracy_m);locationUpdatedAt=data?.updated_at||null;}
+  if(user){const {data}=await db.from("provider_locations").select("accuracy_m,updated_at").eq("provider_user_id",user.id).maybeSingle();accuracy=meters(data?.accuracy_m);locationUpdatedAt=data?.updated_at||null;}
  }
  if(!current){
   if(statusNode)statusNode.textContent="Votre position GPS n’est pas disponible. Activez En ligne et autorisez la localisation.";
@@ -344,8 +344,8 @@ async function drawProviderActiveRoute(order){
  }
  if(!providerMarker)providerMarker=L.marker([current.lat,current.lng]).bindPopup("Ma position GPS").addTo(providerMap);
  else providerMarker.setLatLng([current.lat,current.lng]);
- const pickupLat=coord(order.pickup_latitude),pickupLng=coord(order.pickup_longitude);
- const deliveryLat=coord(order.delivery_latitude),deliveryLng=coord(order.delivery_longitude);
+ const pickupLat=latitude(order.pickup_latitude),pickupLng=longitude(order.pickup_longitude);
+ const deliveryLat=latitude(order.delivery_latitude),deliveryLng=longitude(order.delivery_longitude);
  const pickupExists=pickupLat!==null&&pickupLng!==null,deliveryExists=deliveryLat!==null&&deliveryLng!==null;
  const pickupPending=!["picked_up","in_delivery","delivered"].includes(order.status);
  if(deliveryExists){
@@ -364,10 +364,10 @@ async function drawProviderActiveRoute(order){
  }else if(deliveryExists){target=L.latLng(deliveryLat,deliveryLng);targetLabel=order.service_type==="passenger_transport"?"destination finale":"client / destination";}
  const visible=[providerMarker,providerPickupMarker,providerDeliveryMarker].filter(Boolean);
  if(visible.length){providerMap.invalidateSize();providerMap.fitBounds(L.featureGroup(visible).getBounds().pad(.2));}
- const googleTarget=target||(deliveryExists?L.latLng(deliveryLat,deliveryLng):null);
+ const googleTarget=target;
  let nav=$("#provider-google-navigation");
  if(!nav&&host){nav=document.createElement("a");nav.id="provider-google-navigation";nav.className="btn secondary";nav.target="_blank";nav.rel="noopener noreferrer";nav.textContent="Démarrer la navigation Google Maps";host.append(nav);}
- if(nav&&googleTarget)nav.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(googleTarget.lat+","+googleTarget.lng)+"&travelmode=driving&dir_action=navigate";
+ if(nav&&googleTarget){nav.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(googleTarget.lat+","+googleTarget.lng)+"&travelmode=driving&dir_action=navigate";nav.hidden=false;}else if(nav){nav.hidden=true;nav.removeAttribute("href");}
  if(!target){
   if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}
   if(statusNode)statusNode.textContent=pickupPending?"Le point de retrait n’est pas encore défini. Les positions GPS disponibles sont affichées ; confirmez le lieu de retrait avec le client.":"Les coordonnées de la destination ne sont pas disponibles.";
