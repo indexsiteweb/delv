@@ -187,6 +187,45 @@ function drawCustomerTrackingRoute(order){
   .then(data=>{if(!data.routes?.[0])throw new Error("no route");if(customerTrackingRoute)customerTrackingRoute.remove();customerTrackingRoute=L.geoJSON(data.routes[0].geometry,{style:{color:"#e6ad28",weight:6,opacity:1}}).addTo(customerTrackingMap);customerTrackingMap.invalidateSize();customerTrackingMap.fitBounds(customerTrackingRoute.getBounds(),{padding:[28,28]});})
   .catch(()=>{});
 }
+function renderOrderTimeline(status,serviceType,deliveryKind){
+ const steps=[
+  {key:"pending",title:"Demande envoyée",note:"Votre demande est transmise au réseau."},
+  {key:"confirmed",title:"Prestataire trouvé",note:"Un prestataire a accepté la mission."},
+  {key:"heading_to_pickup",title:serviceType==="passenger_transport"?"En route vers vous":"En route vers le retrait",note:"Le prestataire rejoint le point de départ."},
+  {key:"picked_up",title:serviceType==="passenger_transport"?"Passager à bord":serviceType==="goods_transport"?"Chargement effectué":deliveryKind==="food"?"Commande récupérée":"Colis / achats récupérés",note:"La prise en charge est terminée."},
+  {key:"in_delivery",title:serviceType==="passenger_transport"?"Trajet en cours":serviceType==="goods_transport"?"Transport en cours":"En route vers vous",note:"Le service est en cours."},
+  {key:"delivered",title:"Mission terminée",note:"La destination est atteinte."}
+ ];
+ const current=status==="cancelled"?-1:Math.max(0,steps.findIndex(s=>s.key===status));
+ const wrap=document.createElement("div");wrap.className="ml-order-timeline";
+ const head=document.createElement("div");head.className="ml-timeline-head";
+ const label=document.createElement("span");label.textContent=status==="cancelled"?"Demande annulée":"Progression de votre demande";
+ const count=document.createElement("b");count.textContent=status==="cancelled"?"Annulée":(current+1)+" / "+steps.length;
+ head.append(label,count);wrap.append(head);
+ if(status==="cancelled"){const note=document.createElement("p");note.className="ml-timeline-cancelled";note.textContent="Cette demande a été annulée.";wrap.append(note);return wrap;}
+ const rail=document.createElement("div");rail.className="ml-timeline-rail";
+ steps.forEach((step,i)=>{
+  const item=document.createElement("div");item.className="ml-timeline-step"+(i<current?" is-done":i===current?" is-current":"");
+  const dot=document.createElement("span");dot.className="ml-timeline-dot";dot.textContent=i<current?"✓":String(i+1).padStart(2,"0");
+  const copy=document.createElement("div");copy.className="ml-timeline-copy";
+  const title=document.createElement("b");title.textContent=step.title;copy.append(title);
+  if(i===current){const note=document.createElement("small");note.textContent=step.note;copy.append(note);}
+  item.append(dot,copy);rail.append(item);
+ });
+ wrap.append(rail);return wrap;
+}
+function enhanceOrderForm(){
+ const form=$("#order-form");if(!form||form.querySelector(".ml-form-intro"))return;
+ const intro=document.createElement("div");intro.className="ml-form-intro";intro.innerHTML='<span class="ml-form-icon">⌖</span><div><b>Votre prochaine course commence ici</b><small>Choisissez le service, indiquez les lieux et confirmez.</small></div>';
+ form.prepend(intro);
+ const addStep=(before,num,title,sub)=>{
+  const node=document.createElement("div");node.className="ml-form-step";node.innerHTML='<span>'+num+'</span><div><b>'+title+'</b><small>'+sub+'</small></div>';before.parentNode.insertBefore(node,before);
+ };
+ const service=form.querySelector(".service-select-label"),route=form.querySelector(".route-fields"),map=form.querySelector(".map-picker"),schedule=form.querySelector(".schedule-row");
+ if(service)addStep(service,"01","Choisissez votre service","Le type de demande détermine les étapes.");
+ if(route)addStep(route,"02","Où faut-il aller ?","Votre position GPS et les points du trajet.");
+ if(schedule)addStep(schedule,"03","Quand en avez-vous besoin ?","Immédiatement ou à l’heure souhaitée.");
+}
 async function loadCustomerTracking(){
  const host=$("#customer-active-order-info");if(!host)return;
  const {data,error}=await db.rpc("customer_active_order");
@@ -196,6 +235,7 @@ async function loadCustomerTracking(){
  host.replaceChildren();
  const heading=document.createElement("strong");heading.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(heading);
  const info=document.createElement("p");info.className="muted-copy";info.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(info);
+ host.append(renderOrderTimeline(order.status,order.service_type,order.delivery_kind));
  const provider=document.createElement("p");provider.className="tracking-provider";provider.textContent="Votre prestataire : "+(order.provider_name||"Partenaire MICHLET");host.append(provider);
  if(order.provider_phone){const phone=document.createElement("a");phone.href="tel:"+order.provider_phone.replace(/[^+0-9]/g,"");phone.className="tracking-call";phone.textContent="Appeler le prestataire";host.append(phone);}
  const updated=document.createElement("small");updated.className="muted-copy";updated.textContent=order.provider_location_updated_at?"Position GPS actualisée : "+new Date(order.provider_location_updated_at).toLocaleTimeString("fr-FR"):"En attente de la première position GPS du prestataire.";host.append(updated);
@@ -307,6 +347,7 @@ async function loadProviderActiveOrder(){
  if(!order){host.textContent="Aucune mission acceptée en cours.";lastProviderActiveId=null;lastProviderRouteKey=null;if(providerRouteLine){providerRouteLine.remove();providerRouteLine=null;}if(providerPickupMarker){providerPickupMarker.remove();providerPickupMarker=null;}if(providerDeliveryMarker){providerDeliveryMarker.remove();providerDeliveryMarker=null;}return;}
  host.replaceChildren();const title=document.createElement("strong");title.textContent=order.public_reference+" · "+statusLabel(order.status,order);host.append(title);
  const details=document.createElement("p");details.className="muted-copy";details.textContent=orderTypeLabel(order)+" — "+order.request_description;host.append(details);
+ host.append(renderOrderTimeline(order.status,order.service_type,order.delivery_kind));
  if(order.restaurant_name){const rest=document.createElement("p");rest.className="muted-copy";rest.textContent="Restaurant : "+order.restaurant_name;host.append(rest);}
  const contact=document.createElement("p");contact.className="muted-copy";contact.textContent="Client : "+order.customer_name+" · "+order.customer_phone;host.append(contact);
  const route=document.createElement("p");route.className="muted-copy";route.textContent="Départ : "+(order.pickup_address||"Point GPS")+" → Destination : "+order.delivery_address;host.append(route);
@@ -383,6 +424,7 @@ async function signup(e){e.preventDefault();const f=new FormData(e.currentTarget
 async function login(e){e.preventDefault();const f=new FormData(e.currentTarget),id=page+"-login-message";msg(id,"Connexion…");const {error}=await db.auth.signInWithPassword({email:String(f.get("email")).trim(),password:String(f.get("password"))});if(error){msg(id,"Connexion impossible. Vérifiez vos identifiants.");return;}const {data,error:pe}=await db.from(table).select("*").maybeSingle();if(pe||!data){await db.auth.signOut();msg(id,"Ce compte n’appartient pas à cet espace. Utilisez le bon type de connexion.");return;}show(data);}
 $("#"+page+"-signup-form").addEventListener("submit",signup);$("#"+page+"-login-form").addEventListener("submit",login);
 if(page==="customer"){
+ enhanceOrderForm();
  const serviceSelect=$("#service-type"),kind=$("#delivery-kind"),kindWrap=$("#delivery-kind-wrap"),restaurant=$("#restaurant-fields"),description=$("#request-description"),descriptionTitle=$("#request-description-title");
  const modes={
   delivery:{pickup:"Point de retrait / restaurant (facultatif)",destination:"Votre position actuelle (GPS)",description:"Détails de la commande",placeholder:"Décrivez le repas, le colis ou les achats…"},
