@@ -760,3 +760,31 @@ footer .brand{color:#252525!important}
 @media(max-width:560px){.ml-simple-entry{margin:28px 14px!important;padding:32px 20px!important}}
 
 /* Final deploy trigger for unified theme. */
+
+
+/* Client booking: reveal a guided vertical wizard only after choosing a service. */
+.booking-panel[hidden]{display:none!important}
+.ml-booking-progress{display:flex!important;flex-direction:column!important;gap:7px!important;margin:0 0 18px!important;padding:0!important}
+.ml-booking-progress-step{display:flex!important;width:100%!important;min-height:42px!important;align-items:center!important;gap:12px!important;padding:7px 12px!important;border:1px solid #eee!important;border-radius:11px!important;background:#fff!important}
+.ml-booking-progress-step:after{display:none!important}
+.ml-booking-progress-step span{width:28px!important;height:28px!important;background:#f4f4f4!important;color:#777!important}
+.ml-booking-progress-step.is-current{border-color:#d71920!important;background:#fff6f6!important;color:#d71920!important}
+.ml-booking-progress-step.is-current span{background:#d71920!important;color:#fff!important}
+.ml-booking-progress-step.is-done{border-color:#f0d1d2!important;color:#a9141a!important}
+.ml-booking-progress-step.is-done span{background:#d71920!important;color:#fff!important}
+.ml-booking-step-heading{background:#fff7f7!important;border-color:#f2dddd!important}
+.ml-booking-step-heading>span{background:#d71920!important;color:#fff!important}
+.ml-booking-nav{display:flex!important;gap:10px!important}
+.ml-booking-nav .btn{min-height:50px!important;flex:1!important}
+.ml-booking-nav .ml-booking-back{background:#fff!important;color:#d71920!important;border:1px solid #d71920!important}
+.ml-booking-summary{background:#fff7f7!important;border-color:#f2dddd!important}
+.ml-booking-summary b{color:#d71920!important}
+.order-form .route-fields,.order-form .schedule-row{display:grid!important;grid-template-columns:1fr!important;gap:13px!important}
+.order-form .map-picker-actions{display:flex!important;flex-direction:column!important;gap:8px!important}
+.order-form .map-picker-actions .btn{width:100%!important}
+@media(max-width:600px){
+ .ml-booking-progress-step{min-height:44px!important}
+ .ml-booking-step-heading{align-items:flex-start!important}
+ .ml-booking-nav .btn{min-height:48px!important}
+ .order-form .map-canvas{height:235px!important}
+}
