@@ -788,3 +788,23 @@ footer .brand{color:#252525!important}
  .ml-booking-nav .btn{min-height:48px!important}
  .order-form .map-canvas{height:235px!important}
 }
+
+
+/* GPS-only customer booking: no map or manual coordinate picking. */
+.customer-gps-card{display:grid;gap:12px;margin:14px 0;padding:17px;border:1px solid #f0d8d9;border-radius:16px;background:linear-gradient(145deg,#fffafa,#fff)}
+.customer-gps-heading{display:flex;align-items:center;gap:12px}
+.customer-gps-symbol{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:13px;background:#d71920;color:#fff;font-size:25px}
+.customer-gps-heading strong,.customer-gps-heading small{display:block}
+.customer-gps-heading strong{font-size:14px;color:#252525}
+.customer-gps-heading small{margin-top:4px;color:#858585;font-size:11px;line-height:1.5}
+.customer-gps-card .customer-location-status{margin:0;padding:12px;border-radius:10px;background:#f7f7f7;color:#666;font-size:12px;line-height:1.65}
+.customer-gps-card .customer-location-status.is-ready{background:#effaf4;color:#16764e}
+.customer-gps-card .customer-location-status.is-error{background:#fff1f1;color:#b9151b}
+.customer-gps-button{width:100%;min-height:48px;justify-content:center}
+.ml-booking-progress{position:relative;isolation:isolate;--step-progress:0%}
+.ml-booking-progress:before,.ml-booking-progress:after{content:"";position:absolute;z-index:-1;left:25px;top:20px;width:3px;border-radius:3px}
+.ml-booking-progress:before{bottom:20px;background:#ededed}
+.ml-booking-progress:after{height:calc((100% - 40px)*var(--step-progress));background:#d71920;transition:height .25s ease}
+.ml-booking-progress-step{position:relative;z-index:1}
+.ml-booking-progress-step b{font-size:12px!important}
+.ml-booking-next:disabled{opacity:.5;cursor:not-allowed}
