@@ -23,6 +23,10 @@ function hasValidCoordinatePair(prefix){
 function customerGpsTarget(){
  return $("#service-type")?.value==="passenger_transport"?"pickup":"delivery";
 }
+function customerGpsIsFresh(){
+ const timestamp=customerGpsPosition?.timestamp;
+ return Number.isFinite(timestamp)&&Date.now()-timestamp<=5*60*1000&&timestamp<=Date.now()+30000;
+}
 function updateCustomerLocationStatus(text,ok=false){
  const node=$("#customer-location-status");
  if(node){node.textContent=text;node.classList.toggle("is-ready",ok);node.classList.toggle("is-error",!ok);}
@@ -47,7 +51,7 @@ function requestCustomerLocation(silent=false){
   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(accuracy)||accuracy>100){
    customerGpsPosition=null;updateCustomerLocationStatus("Précision GPS insuffisante (±"+Math.round(accuracy||0)+" m). Activez la localisation précise, sortez à l’extérieur puis réessayez.",false);return;
   }
-  customerGpsPosition={latitude,longitude,accuracy,address:""};
+  customerGpsPosition={latitude,longitude,accuracy,timestamp:Number.isFinite(pos.timestamp)?pos.timestamp:Date.now(),address:""};
   try{customerGpsPosition.address=await reverseGeocode(latitude,longitude);}catch(_){}
   applyCustomerGpsToService();
  },err=>{
@@ -284,7 +288,7 @@ function enhanceOrderForm(){
   if(activeKey==="details"&&$("#request-description").value.trim().length<3){msg("order-message","Ajoutez quelques détails sur votre demande.");$("#request-description").focus();return false;}
   if(activeKey==="location"){
    const target=service==="passenger_transport"?"pickup":"delivery";
-   if(!customerGpsPosition||!hasValidCoordinatePair(target)){msg("order-message","Votre position GPS précise est obligatoire. Actualisez votre position puis réessayez.");requestCustomerLocation(false);return false;}
+   if(!customerGpsIsFresh()||!hasValidCoordinatePair(target)){msg("order-message",customerGpsPosition?"Votre position GPS date de plus de 5 minutes. Actualisez-la pour continuer.":"Votre position GPS précise est obligatoire. Actualisez votre position puis réessayez.");requestCustomerLocation(false);return false;}
    if(service==="passenger_transport"&&!$("#delivery-address").value.trim()){msg("order-message","Saisissez votre destination.");$("#delivery-address").focus();return false;}
    if(service==="passenger_transport"&&!await geocodeOrderAddress("delivery"))return false;
    if($("#pickup-address").value.trim()&&!await geocodeOrderAddress("pickup"))return false;
