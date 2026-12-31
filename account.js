@@ -56,7 +56,9 @@ function requestCustomerLocation(silent=false){
 }
 async function reverseGeocode(lat,lng){
  const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&zoom=18&addressdetails=1";
- const r=await fetch(url,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("reverse geocoding unavailable");const d=await r.json();return d.display_name||"";
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
+ try{const r=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});if(!r.ok)throw new Error("reverse geocoding unavailable");const d=await r.json();return d.display_name||"";}
+ finally{clearTimeout(timeout);}
 }
 let orderGeocodeSequence=0;
 async function geocodeOrderAddress(which){
